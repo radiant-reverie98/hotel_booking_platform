@@ -5,3 +5,4 @@ PyMySQL>=1.1,<2
 cryptography>=44
 alembic>=1.14,<2
 pydantic-settings>=2.7,<3
+PyJWT[crypto]>=2.10,<3

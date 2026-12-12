@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState } from '../auth/authContext';
 import { Compass, CheckCircle2, Mail, Phone, ArrowLeft } from 'lucide-react';
 
@@ -16,6 +16,9 @@ const RegisterPage = () => {
   const { configured, registration } = useAuthState();
   const { isLoaded, signUp, setActive } = registration;
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const partnerIntent = params.get('intent') === 'partner';
+  const destination = partnerIntent ? '/partner/onboarding' : '/';
 
   const [mode, setMode] = useState('email'); // 'email' | 'phone'
   const [step, setStep] = useState('details'); // 'details' | 'code'
@@ -84,7 +87,7 @@ const RegisterPage = () => {
 
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId });
-        navigate('/', { replace: true });
+        navigate(destination, { replace: true });
       } else {
         setError('Additional verification is required to finish signing up.');
       }
@@ -101,7 +104,7 @@ const RegisterPage = () => {
       await signUp.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: '/sso-callback',
-        redirectUrlComplete: '/',
+        redirectUrlComplete: destination,
       });
     } catch (err) {
       setError(err?.errors?.[0]?.longMessage || 'Google sign-up failed. Please try again.');
@@ -331,7 +334,7 @@ const RegisterPage = () => {
 
           <p className="text-center text-[13.5px] text-slate-500 mt-8">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
+            <Link to={partnerIntent ? "/login?intent=partner" : "/login"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
               Sign In
             </Link>
           </p>

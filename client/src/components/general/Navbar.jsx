@@ -30,6 +30,7 @@ const Navbar = () => {
     { name: 'Destinations', href: '#' },
     { name: 'Trips', href: '#' },
     { name: 'AI Planner', href: '/workspace' },
+    { name: 'List your property', href: '/partner' },
   ];
 
   return (

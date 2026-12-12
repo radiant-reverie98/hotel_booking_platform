@@ -5,6 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
+from app.auth import current_user, require_admin, require_partner, require_owned_hotel
+from app.models import User, Partner, Hotel
+from sqlalchemy import select
 
 app = FastAPI(title="CheckInn Core API", version="0.1.0")
 app.add_middleware(
@@ -28,3 +31,26 @@ def readiness(db: Session = Depends(get_db)):
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Database unavailable")
     return {"status": "ready", "database": "connected"}
+
+
+@app.get("/api/auth/me")
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    partner = db.scalar(select(Partner).where(Partner.user_id == user.id))
+    return {"id": user.id, "clerk_id": user.clerk_id, "is_admin": user.is_admin,
+            "partner_status": partner.status if partner else None,
+            "roles": ["customer"] + (["partner"] if partner and partner.status == "approved" else []) + (["admin"] if user.is_admin else [])}
+
+
+@app.get("/api/admin/access")
+def admin_access(user: User = Depends(require_admin)):
+    return {"authorized": True, "user_id": user.id}
+
+
+@app.get("/api/partner/access")
+def partner_access(partner: Partner = Depends(require_partner)):
+    return {"authorized": True, "partner_id": partner.id}
+
+
+@app.get("/api/partner/hotels/{hotel_id}/access")
+def hotel_access(hotel: Hotel = Depends(require_owned_hotel)):
+    return {"authorized": True, "hotel_id": hotel.id}

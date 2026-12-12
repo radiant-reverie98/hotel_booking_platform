@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthenticateWithRedirectCallback } from '@clerk/react'
+import PartnerDashboard from './pages/PartnerDashboard'
 import SallyWorkspace from './pages/SallyWorkspace'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -20,6 +21,7 @@ function OAuthCallback() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/partner" element={<PartnerDashboard />} />
       <Route path="/workspace" element={<SallyWorkspace />} />
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { UserButton } from '@clerk/clerk-react';
+import { useAuthState } from '../../auth/authContext';
 
 
 const Navbar = () => {
@@ -7,7 +9,7 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // 2. Extract auth state and user details from Clerk
-  const { isSignedIn, user, isLoaded } = { isSignedIn: false, user: null, isLoaded: true };
+  const { isSignedIn, user, isLoaded } = useAuthState();
 
   // Handle scroll effect for sticky nav
   useEffect(() => {
@@ -83,7 +85,7 @@ const Navbar = () => {
               {/* 3. Conditional Rendering for Desktop using Clerk's state */}
               {isLoaded && isSignedIn && user ? (
                 <span className="text-[15px] font-medium text-[#0F172A]">
-                  Welcome, <span className="font-semibold text-[#007ACC]">{user.firstName}</span>
+                  Welcome, <span className="font-semibold text-[#007ACC]">{user.firstName || "traveler"}</span> <span className="inline-flex align-middle ml-2"><UserButton /></span>
                 </span>
               ) : (
                 <>
@@ -150,7 +152,7 @@ const Navbar = () => {
             {/* 4. Conditional Rendering for Mobile using Clerk's state */}
             {isLoaded && isSignedIn && user ? (
               <div className="w-full py-3 text-center text-[15px] font-medium text-[#0F172A] bg-gray-50 border border-[#E2E8F0] rounded-lg">
-                Welcome, <span className="font-semibold text-[#007ACC]">{user.firstName}</span>
+                Welcome, <span className="font-semibold text-[#007ACC]">{user.firstName || "traveler"}</span> <span className="inline-flex align-middle ml-2"><UserButton /></span>
               </div>
             ) : (
               <>

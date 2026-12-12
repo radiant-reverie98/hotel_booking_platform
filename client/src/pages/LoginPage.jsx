@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState } from '../auth/authContext';
 import { Compass, Star, MapPin, Mail, Phone, ArrowLeft } from 'lucide-react';
 
@@ -17,6 +17,9 @@ const LoginPage = () => {
   const { configured, login } = useAuthState();
   const { isLoaded, signIn, setActive } = login;
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const partnerIntent = params.get('intent') === 'partner';
+  const destination = partnerIntent ? '/partner/onboarding' : '/';
 
   // 'choose' -> 'email' | 'phone' (collect identifier) -> 'code' (verify OTP)
   const [mode, setMode] = useState('email'); // default tab: email
@@ -77,7 +80,7 @@ const LoginPage = () => {
 
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId });
-        navigate('/', { replace: true });
+        navigate(destination, { replace: true });
       } else {
         setError('Additional verification is required to finish signing in.');
       }
@@ -94,7 +97,7 @@ const LoginPage = () => {
       await signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: '/sso-callback', // must exist as a route that calls Clerk's handleRedirectCallback
-        redirectUrlComplete: '/',
+        redirectUrlComplete: destination,
       });
     } catch (err) {
       setError(err?.errors?.[0]?.longMessage || 'Google sign-in failed. Please try again.');
@@ -291,7 +294,7 @@ const LoginPage = () => {
 
           <p className="text-center text-[13.5px] text-slate-500 mt-8">
             Don't have an account?{' '}
-            <Link to="/register" className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
+            <Link to={partnerIntent ? "/register?intent=partner" : "/register"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
               Create Account
             </Link>
           </p>

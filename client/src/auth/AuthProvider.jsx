@@ -1,4 +1,5 @@
-import { ClerkProvider, useUser, useSignIn, useSignUp } from '@clerk/clerk-react'
+import { ClerkProvider, useUser } from '@clerk/react'
+import { useSignIn, useSignUp } from '@clerk/react/legacy'
 import { AuthContext } from './authContext'
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()

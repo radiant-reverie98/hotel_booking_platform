@@ -29,7 +29,7 @@ const Navbar = () => {
     { name: 'Hotels', href: '#' },
     { name: 'Destinations', href: '#' },
     { name: 'Trips', href: '#' },
-    { name: 'AI Planner', href: '#' },
+    { name: 'AI Planner', href: '/workspace' },
   ];
 
   return (

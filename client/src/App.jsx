@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { AuthenticateWithRedirectCallback } from '@clerk/react'
+import AdminDashboard from './pages/AdminDashboard'
 import PartnerOnboarding, { hasDemoApplication } from './pages/PartnerOnboarding'
 import PartnerDashboard from './pages/PartnerDashboard'
 import SallyWorkspace from './pages/SallyWorkspace'
@@ -30,6 +31,7 @@ export default function App() {
   const destination = params.get('intent') === 'partner' ? '/partner/onboarding' : '/'
   return (
     <Routes>
+      <Route path="/admin" element={<AdminDashboard />} />
       <Route path="/partner/onboarding" element={<PartnerOnboarding />} />
       <Route path="/partner" element={<PartnerRoute />} />
       <Route path="/workspace" element={<SallyWorkspace />} />

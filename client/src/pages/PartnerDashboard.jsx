@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuthState } from '../auth/authContext'
 import { Hotel, LayoutDashboard, BedDouble, Calendar, Wallet, Star, Settings, Plus, ArrowLeft, ArrowRight, Menu, X, Check, MapPin, Search, Building2, TrendingUp, Image, ClipboardCheck } from 'lucide-react'
 
 const sections = [['Overview',LayoutDashboard],['Properties',Hotel],['Rooms & rates',BedDouble],['Availability',Calendar],['Bookings',ClipboardCheck],['Earnings',Wallet],['Reviews',Star],['Settings',Settings]]
@@ -12,11 +13,13 @@ const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2
 const primary = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#007ACC] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0066a9] disabled:opacity-40'
 const secondary = 'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50'
 const demoBookings = [{ref:'CI-1042',guest:'Aarav M.',property:'Azure Bay Resort',date:'18 Dec',status:'Confirmed',total:9000},{ref:'CI-1041',guest:'Neha S.',property:'Azure Bay Resort',date:'20 Dec',status:'Confirmed',total:13500},{ref:'CI-1040',guest:'Riya K.',property:'Royal Courtyard',date:'22 Dec',status:'Cancelled',total:6400}]
-function readProperties(){try{const saved=localStorage.getItem('checkinn-partner-demo-v1');return saved?JSON.parse(saved):initial}catch{return initial}}
+function readProperties(key){try{const saved=localStorage.getItem(key);return saved?JSON.parse(saved):initial}catch{return initial}}
 function Field({label,children}){return <label className="block text-sm font-semibold text-slate-700 space-y-2"><span>{label}</span>{children}</label>}
 function Status({value}){return <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold '+(value==='Published'||value==='Confirmed'?'bg-emerald-50 text-emerald-700':value==='Cancelled'?'bg-red-50 text-red-700':'bg-amber-50 text-amber-700')}>{value}</span>}
 export default function PartnerDashboard(){
- const [properties,setProperties]=useState(readProperties)
+ const {user}=useAuthState()
+ const storageKey="checkinn-partner-demo-v1:"+user.id
+ const [properties,setProperties]=useState(()=>readProperties(storageKey))
  const [page,setPage]=useState('Overview')
  const [collapsed,setCollapsed]=useState(false)
  const [search,setSearch]=useState('')
@@ -29,7 +32,7 @@ export default function PartnerDashboard(){
  const [roomProperty,setRoomProperty]=useState('')
  const [preferences,setPreferences]=useState({email:'',alerts:true})
  const update=(key,value)=>setDraft(prev=>({...prev,[key]:value}))
- const save=next=>{setProperties(next);try{localStorage.setItem('checkinn-partner-demo-v1',JSON.stringify(next))}catch{setNotice('Storage unavailable; changes are saved for this session only.')}}
+ const save=next=>{setProperties(next);try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{setNotice('Storage unavailable; changes are saved for this session only.')}}
  const navigate=next=>{setPage(next);setWizard(false);setNotice('')}
  function start(property){setDraft(property?{...property}:{...empty,amenities:[]});setEditing(property?.id??null);setStep(0);setWizard(true);setNotice('')}
  function finish(){const item={...draft,id:editing??Date.now(),rooms:Number(draft.rooms),rate:Number(draft.rate),capacity:Number(draft.capacity),available:Math.min(Number(draft.available),Number(draft.rooms)),status:'Pending review'};setNotice('Property saved locally and marked pending review.');save(editing?properties.map(p=>p.id===editing?item:p):[...properties,item]);setWizard(false);setPage('Properties')}

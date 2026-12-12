@@ -54,3 +54,7 @@ def partner_access(partner: Partner = Depends(require_partner)):
 @app.get("/api/partner/hotels/{hotel_id}/access")
 def hotel_access(hotel: Hotel = Depends(require_owned_hotel)):
     return {"authorized": True, "hotel_id": hotel.id}
+
+
+from app.partners import router as partner_router
+app.include_router(partner_router)

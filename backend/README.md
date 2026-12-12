@@ -23,3 +23,46 @@ The schema is intentionally separate from Clerk identity and records approval st
 Future API work must verify Clerk JWTs on the backend, enforce owner/admin authorization,
 and update dated inventory atomically in a transaction with locked rows. Do not expose
 mock frontend approval as real authorization. Payment and KYC integrations are not implemented.
+
+## Partner onboarding and review
+
+After pulling this branch, run `alembic upgrade head` in `backend` to add the
+partner application draft table. Existing MySQL connection and Clerk settings
+remain unchanged. Add `VITE_API_URL=http://localhost:8000` to the client
+environment and restart Vite.
+
+1. Sign in as a partner applicant and open `/partner/onboarding`.
+2. Save a draft, submit the application, and confirm the status is pending.
+3. Sign in separately as an authorized administrator, visit `/admin`, open
+   Partners, review the record and enter a decision reason.
+4. The applicant refreshes their status; approved accounts can open `/partner`.
+   Rejected accounts see the reason and cannot access the dashboard.
+
+Administrator assignment is deliberately not available through the public API.
+For local development only, sign in with your intended admin account, then
+call the authenticated `GET /api/auth/me` endpoint to ensure its User exists.
+Using your trusted MySQL admin connection, inspect the exact Clerk user ID
+before enabling the account:
+
+    SELECT id, clerk_id, is_admin FROM users;
+    UPDATE users SET is_admin = 1 WHERE clerk_id = 'user_REPLACE_WITH_YOUR_ADMIN_ID';
+
+Never grant admin access to an untrusted user; use a second account to test
+partner approval. Admins cannot approve their own applications.
+
+Partner workflow endpoints:
+- GET/PUT /api/partners/onboarding/me
+- POST /api/partners/onboarding/me/submit
+- GET /api/admin/partners?offset=0&limit=100
+- POST /api/admin/partners/{partner_id}/decision
+- GET /api/admin/partner-audit
+
+Only document readiness is recorded; KYC documents, bank information, actual
+hotel inventory, and other admin/partner dashboard panels are not integrated yet.
+The admin must independently verify supporting documents before approval.
+
+Run isolated backend tests (uses a temporary SQLite database and test signing
+keys, not your configured MySQL database):
+
+    python -m pip install httpx
+    python -m unittest discover -s tests -v

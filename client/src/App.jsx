@@ -3,6 +3,7 @@ import { AuthenticateWithRedirectCallback } from '@clerk/react'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import PartnerOnboarding from './pages/PartnerOnboarding'
 import { useAuthState } from './auth/authContext'
 
 function GuestRoute({ children }) {
@@ -20,6 +21,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/partner/onboarding" element={<PartnerOnboarding />} />
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />

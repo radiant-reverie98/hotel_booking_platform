@@ -4,6 +4,7 @@ import { ArrowUp, Hotel, Plus, Trash2, Sparkles, MapPin, Star, SlidersHorizontal
 import { request } from '../api/backend'
 import { useAuthState } from '../auth/authContext'
 import { BookingHistory } from '../components/general/BookingPanel'
+import SallyMessage from '../components/general/SallyMessage'
 
 const root = '/api/sally'
 const field = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800'
@@ -94,7 +95,7 @@ export default function SallyWorkspace() {
   if(!isSignedIn)return <main className="min-h-screen bg-slate-50 grid place-items-center p-6"><div className="max-w-md text-center"><Sparkles className="mx-auto mb-4 text-sky-600" size={36}/><h1 className="text-3xl font-bold">Your personal travel assistant</h1><p className="my-4 text-slate-600">{isLoaded?'Sign in to plan trips, compare hotels and keep your conversations.':'Connect your account to continue.'}</p><Link to="/login" className="inline-block rounded-xl bg-[#007ACC] px-6 py-3 text-white font-semibold">Sign in</Link><Link to="/" className="block mt-4 text-sm text-slate-500">Back to CheckInn</Link></div></main>
   return <main className="min-h-screen bg-[#f6f8fa] text-slate-900 lg:h-dvh lg:flex lg:flex-col lg:overflow-hidden">
     <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-8"><Link to="/" className="flex items-center gap-2 font-bold text-xl"><Hotel size={24} className="text-[#007ACC]"/>CheckInn</Link><Link to="/trips" className="text-sm font-medium text-slate-600">My trips</Link></header>
-    <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,430px)]">
+    <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,490px)]">
       <section className="p-5 sm:p-8 lg:overflow-y-auto min-w-0">
         <div className="mb-6"><h1 className="text-3xl font-bold tracking-tight">Find your perfect stay</h1><p className="mt-1 text-sm text-slate-500">Set your travel details or ask Sally to refine the search.</p></div>
         <form onSubmit={e=>{e.preventDefault();send('Find hotels using my current travel filters.')}} className="bg-white rounded-2xl border border-slate-200 p-4 grid gap-3 grid-cols-2 xl:grid-cols-3">
@@ -128,16 +129,16 @@ export default function SallyWorkspace() {
           <div className="flex gap-2 mt-4"><select aria-label="Conversation history" className={field} disabled={busy} value={active||''} onChange={e=>e.target.value?open(Number(e.target.value)):newTrip()}><option value="">New conversation</option>{sessions.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button disabled={busy||!active} aria-label="Delete conversation" onClick={remove} className="p-2 text-slate-500 disabled:opacity-30"><Trash2 size={17}/></button></div>
           {memoryOpen&&<div className="mt-3 bg-slate-50 rounded-xl p-3 text-sm"><label className="flex gap-2 font-medium"><input type="checkbox" checked={memory.enabled} onChange={e=>setMemory(m=>({...m,enabled:e.target.checked}))}/> Personalize across conversations</label><p className="text-xs text-slate-500 my-2">When on, Sally can use relevant past messages for future trips. Chats remain saved when off.</p><textarea disabled={!memory.enabled} className={field} placeholder="Your travel preferences (optional)" value={memory.preferences} maxLength={2000} onChange={e=>setMemory(m=>({...m,preferences:e.target.value}))}/><button disabled={busy} onClick={saveMemory} className="mt-2 text-sky-700 font-semibold">Save settings</button></div>}
         </div>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
           {!messages.length&&<div className="pt-5"><h3 className="text-xl font-bold">Where are we going?</h3><p className="text-sm text-slate-500 my-3">Tell me what matters to you. I can check our inventory, compare stays and help you choose.</p>{prompts.map(p=><button disabled={busy} key={p} onClick={()=>send(p)} className="block text-left w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm mb-2 hover:border-sky-300">{p}</button>)}</div>}
-          {messages.map(m=><div key={m.id} className={'text-sm whitespace-pre-wrap leading-relaxed p-3 rounded-xl '+(m.role==='user'?'bg-sky-700 text-white ml-8':'bg-slate-100 mr-4')}>{m.content}</div>)}
+          {messages.map(m=><SallyMessage key={m.id} role={m.role} content={m.content}/>)}
           {busy&&<p className="text-sm text-slate-500 animate-pulse">Sally is working on your request…</p>}
           {error&&<p role="alert" className="text-sm text-red-700 bg-red-50 p-3 rounded-lg">{error}</p>}
           {memoryStatus==='unavailable'&&<p className="text-xs text-slate-500">Past-trip memory is temporarily unavailable; this chat is still saved.</p>}
           {memoryStatus==='cleanup_pending'&&<p className="text-xs text-slate-500">Memory is disabled. Vector cleanup could not be completed.</p>}
           <div ref={end}/>
         </div>
-        <form className="border-t p-4" onSubmit={e=>{e.preventDefault();send(input)}}><div className="flex items-end gap-2 border border-slate-200 rounded-xl p-2"><textarea value={input} maxLength={4000} onChange={e=>setInput(e.target.value)} rows={2} placeholder="Ask Sally anything about your stay…" className="flex-1 resize-none outline-none text-sm p-2"/><button type="submit" disabled={busy||!input.trim()} aria-label="Send message" className="rounded-lg bg-[#007ACC] p-2.5 text-white disabled:opacity-40"><ArrowUp size={20}/></button></div><p className="text-xs text-slate-400 mt-2 text-center">Prices and availability are confirmed at checkout.</p></form>
+        <form className="border-t p-4" onSubmit={e=>{e.preventDefault();send(input)}}><div className="flex items-end gap-2 border border-slate-200 rounded-xl p-2"><textarea value={input} maxLength={4000} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy&&input.trim())send(input)}}} rows={2} placeholder="Ask Sally anything about your stay…" className="flex-1 resize-none outline-none text-sm p-2"/><button type="submit" disabled={busy||!input.trim()} aria-label="Send message" className="rounded-lg bg-[#007ACC] p-2.5 text-white disabled:opacity-40"><ArrowUp size={20}/></button></div><p className="text-xs text-slate-400 mt-2 text-center">Enter to send · Shift+Enter for a new line</p></form>
       </aside>
     </div>
   </main>

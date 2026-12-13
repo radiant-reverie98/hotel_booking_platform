@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     clerk_issuer: str = ""
     clerk_authorized_parties: list[str] = ["http://localhost:5173"]
     ai_api_key: str = ""
-    ai_base_url: str = "https://api.groq.com/openai/v1"
+    ai_base_url: str = "https://api.groq.com"
     ai_model: str = "openai/gpt-oss-120b"
     ai_embedding_api_key: str = ""
     ai_embedding_base_url: str = ""

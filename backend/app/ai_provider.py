@@ -21,7 +21,10 @@ def request(base, path, key="", payload=None, method=None, qdrant=False):
 def chat(messages, tools):
     from groq import Groq, APIError
     s = get_settings()
-    client = Groq(api_key=s.ai_api_key, base_url=s.ai_base_url, timeout=45, max_retries=1)
+    base=s.ai_base_url.rstrip("/")
+    # Groq SDK appends its API prefix; accept the old configured REST base too.
+    if base=="https://api.groq.com/openai/v1": base="https://api.groq.com"
+    client = Groq(api_key=s.ai_api_key, base_url=base, timeout=45, max_retries=1)
     args = {"model":s.ai_model,"messages":messages,"max_completion_tokens":4096}
     if tools:
         args.update(tools=tools,tool_choice="auto",parallel_tool_calls=False)

@@ -3,6 +3,7 @@ import { Sparkles, X, Send, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { request } from '../../api/backend';
 import { useAuthState } from '../../auth/authContext';
+import SallyMessage from './SallyMessage';
 
 const SallyDrawer = () => {
   const { isSignedIn, getToken } = useAuthState();
@@ -141,7 +142,7 @@ const SallyDrawer = () => {
         </div>
 
         {/* Body */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6">
+        <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-5">
           {messages.length === 0 ? (
             <div>
               <h3 className="text-[22px] font-bold text-[#0F172A] leading-snug mb-3">
@@ -169,22 +170,7 @@ const SallyDrawer = () => {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {messages.map((message, index) => (
-                <div
-                  key={index}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[85%] px-4 py-3 text-[14px] leading-relaxed ${
-                      message.role === 'user'
-                        ? 'bg-[#007ACC] text-white rounded-2xl rounded-br-md'
-                        : 'bg-white text-[#0F172A] border border-[#E2E8F0] rounded-2xl rounded-bl-md'
-                    }`}
-                  >
-                    {message.content}
-                  </div>
-                </div>
-              ))}
+              {messages.map((message, index) => <SallyMessage key={message.id || index} role={message.role} content={message.content}/>)}
             </div>
           )}
         </div>
@@ -196,15 +182,15 @@ const SallyDrawer = () => {
         {/* Input */}
         <div className="px-6 py-5 border-t border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <input
-              type="text"
+            <textarea
+              rows={2}
               maxLength={4000}
               disabled={busy}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              onKeyDown={(e) => { if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy)handleSend();} }}
               placeholder="Ask Sally about your next trip..."
-              className="flex-1 bg-slate-50 border border-[#E2E8F0] rounded-full px-5 py-3 text-[14px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007ACC]/30 focus:border-[#007ACC] transition-colors duration-200"
+              className="flex-1 min-w-0 resize-none bg-slate-50 border border-[#E2E8F0] rounded-full px-5 py-3 text-[14px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007ACC]/30 focus:border-[#007ACC] transition-colors duration-200"
             />
             <button
               onClick={() => handleSend()}
@@ -215,6 +201,7 @@ const SallyDrawer = () => {
               <Send className="w-4 h-4 text-white" />
             </button>
           </div>
+          <p className="mt-2 text-xs text-center text-slate-400">Enter to send · Shift+Enter for a new line</p>
         </div>
       </div>
     </>

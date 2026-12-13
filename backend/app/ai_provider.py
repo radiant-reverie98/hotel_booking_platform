@@ -1,6 +1,7 @@
 """Server-only OpenAI-compatible calls and scoped semantic chat retrieval."""
 import hashlib
 import json
+import logging
 from functools import lru_cache
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -18,9 +19,23 @@ def request(base, path, key="", payload=None, method=None, qdrant=False):
         return json.load(response)
 
 def chat(messages, tools):
+    from groq import Groq, APIError
     s = get_settings()
-    return request(s.ai_base_url, "/chat/completions", s.ai_api_key,
-        {"model": s.ai_model, "messages": messages, "tools": tools, "tool_choice": "auto", "max_tokens": 1800})["choices"][0]["message"]
+    client = Groq(api_key=s.ai_api_key, base_url=s.ai_base_url, timeout=45, max_retries=1)
+    args = {"model":s.ai_model,"messages":messages,"max_completion_tokens":4096}
+    if tools:
+        args.update(tools=tools,tool_choice="auto",parallel_tool_calls=False)
+    try:
+        completion=client.chat.completions.create(**args)
+    except APIError as exc:
+        # Do not log headers, prompts, provider response bodies, or credentials.
+        logging.getLogger(__name__).warning("Groq completion failed: type=%s status=%s",
+            type(exc).__name__,getattr(exc,"status_code",None))
+        raise
+    message=completion.choices[0].message
+    return {"role":"assistant","content":message.content,
+            "tool_calls":[{"id":call.id,"type":"function","function":{"name":call.function.name,
+            "arguments":call.function.arguments}} for call in (message.tool_calls or [])]}
 
 @lru_cache(maxsize=1)
 def embedding_model():

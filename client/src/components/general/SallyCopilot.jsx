@@ -1,7 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Sparkles, X, Send, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { request } from '../../api/backend';
+import { useAuthState } from '../../auth/authContext';
 
-const SallyCopilot = () => {
+const SallyDrawer = () => {
+  const { isSignedIn, getToken } = useAuthState();
+  const [conversationId, setConversationId] = useState(null);
+  const [criteria, setCriteria] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
   const [isPulsing, setIsPulsing] = useState(false);
@@ -10,11 +18,10 @@ const SallyCopilot = () => {
   const scrollRef = useRef(null);
 
   const suggestedPrompts = [
-    "Amsterdam under €100/night",
-    "Plan a weekend in Paris",
-    "Family trip to Rome",
-    "Hotels near Schiphol Airport",
-    "Business trip to Berlin"
+    "Find hotels in Jaipur under ₹5,000",
+    "Find a family-friendly hotel in Goa",
+    "Compare hotels with good reviews",
+    "Find a stay with a swimming pool"
   ];
 
   // Micro-interaction: pulse the trigger button every 30s until first opened
@@ -43,23 +50,29 @@ const SallyCopilot = () => {
     setIsPulsing(false);
   };
 
-  const handleSend = (text) => {
+  const handleSend = async (text) => {
     const content = (text ?? inputValue).trim();
-    if (!content) return;
-
-    setMessages((prev) => [...prev, { role: 'user', content }]);
-    setInputValue('');
-
-    // Placeholder response — replace with a real API call to your backend / model
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'sally',
-          content: "Let me look into that for you. In a connected build, I'd search live availability and bring back tailored options here."
-        }
-      ]);
-    }, 600);
+    if (!content || busy) return;
+    if (!isSignedIn) { setError("Sign in to chat with Sally."); return; }
+    setBusy(true); setError(""); setInputValue("");
+    let id = conversationId;
+    try {
+      if (!id) {
+        const created = await request(getToken, "/api/sally/conversations", {method:"POST"});
+        id = created.id; setConversationId(id);
+      }
+      const result = await request(getToken, "/api/sally/conversations/"+id+"/messages", {
+        method:"POST", body:JSON.stringify({content, criteria})
+      });
+      setMessages(prev=>[...prev,result.user_message,result.message]);
+      if (result.workspace?.criteria) setCriteria(result.workspace.criteria);
+    } catch (e) {
+      setError(e.message); setInputValue(content);
+      if (id) {
+        try { const saved=await request(getToken,"/api/sally/conversations/"+id); setMessages(saved.messages); }
+        catch { /* Existing conversation remains visible. */ }
+      }
+    } finally { setBusy(false); }
   };
 
   const handlePromptClick = (prompt) => {
@@ -119,7 +132,7 @@ const SallyCopilot = () => {
                 <h2 className="text-[19px] font-bold text-[#0F172A] leading-none">Sally</h2>
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Online
+                  {isSignedIn ? "Signed in" : "Sign in to chat"}
                 </span>
               </div>
               <p className="text-[13px] text-slate-500 mt-1">Your personal travel companion</p>
@@ -135,7 +148,7 @@ const SallyCopilot = () => {
                 Hi 👋<br />I'm Sally.
               </h3>
               <p className="text-[14.5px] text-slate-600 leading-relaxed mb-7">
-                I can help you discover hotels, compare options, plan trips, and manage bookings.
+                I can help you discover hotels and compare available stays.
               </p>
 
               <p className="text-[12px] font-semibold text-slate-400 uppercase tracking-wider mb-3">
@@ -145,7 +158,7 @@ const SallyCopilot = () => {
                 {suggestedPrompts.map((prompt, index) => (
                   <button
                     key={index}
-                    onClick={() => handlePromptClick(prompt)}
+                    disabled={busy} onClick={() => handlePromptClick(prompt)}
                     className="flex items-center gap-2.5 text-left bg-white border border-[#E2E8F0] hover:border-[#007ACC] hover:bg-[#007ACC]/5 rounded-xl px-4 py-3.5 transition-colors duration-200"
                   >
                     <MapPin className="w-4 h-4 text-[#007ACC] flex-shrink-0" />
@@ -176,11 +189,17 @@ const SallyCopilot = () => {
           )}
         </div>
 
+        {busy && <p className="px-6 py-2 text-sm text-slate-500">Sally is checking your request…</p>}
+        {error && <p role="alert" className="px-6 py-2 text-sm text-red-700">{error}</p>}
+        {!isSignedIn && <Link to="/login" className="mx-6 my-2 text-sm font-semibold text-[#007ACC]">Sign in to continue</Link>}
+        {conversationId && !busy && <Link to={"/workspace?conversation="+conversationId} className="mx-6 my-2 text-sm font-semibold text-[#007ACC]">Open travel workspace</Link>}
         {/* Input */}
         <div className="px-6 py-5 border-t border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-2">
             <input
               type="text"
+              maxLength={4000}
+              disabled={busy}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
@@ -189,6 +208,7 @@ const SallyCopilot = () => {
             />
             <button
               onClick={() => handleSend()}
+              disabled={busy || !inputValue.trim()}
               aria-label="Send message"
               className="w-11 h-11 rounded-full bg-[#007ACC] hover:bg-[#0369A1] flex items-center justify-center flex-shrink-0 transition-colors duration-200"
             >
@@ -201,4 +221,7 @@ const SallyCopilot = () => {
   );
 };
 
-export default SallyCopilot;
+export default function SallyCopilot() {
+  const { user } = useAuthState();
+  return <SallyDrawer key={user?.id || "anonymous"} />;
+}

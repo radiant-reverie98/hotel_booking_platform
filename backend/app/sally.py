@@ -1,5 +1,6 @@
 """Sally: bounded tool orchestration over real inventory, with private trip memory."""
 import json
+import logging
 from datetime import date, datetime, timedelta, UTC
 from decimal import Decimal
 from fastapi import APIRouter, HTTPException
@@ -209,7 +210,8 @@ def send(cid:int,payload:Turn,db:DB,user:Customer):
                     result={"error":"Invalid tool arguments; correct the travel dates or filters."}
                 messages.append({"role":"tool","tool_call_id":call["id"],"content":json.dumps(result)})
         else: raise ValueError("Tool budget exceeded")
-    except Exception:
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Sally turn failed: type=%s status=%s", type(exc).__name__, getattr(exc,"status_code",None))
         db.rollback()
         raise HTTPException(502,"Sally could not finish this request. Your message was saved; please try again.")
     # Recheck ownership/existence after external requests.

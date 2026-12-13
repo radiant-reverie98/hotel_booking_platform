@@ -22,7 +22,8 @@ export default function SallyWorkspace() {
   const [view, setView] = useState(params.get('checkout') === '1' ? 'Trips' : 'Hotels')
   const [selected, setSelected] = useState(() => Number(params.get('hotel')) ? [Number(params.get('hotel'))] : [])
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
+  const handoff = Number(params.get("conversation"))
+  const [busy, setBusy] = useState(() => handoff > 0)
   const [error, setError] = useState('')
   const [memory, setMemory] = useState({enabled:false,preferences:''})
   const [memoryOpen, setMemoryOpen] = useState(false)
@@ -32,11 +33,19 @@ export default function SallyWorkspace() {
   useEffect(() => {
     if (!isSignedIn) return
     let cancelled = false
-    Promise.all([request(getToken,root+'/conversations'),request(getToken,root+'/memory')]).then(([list,mem])=>{
-      if (!cancelled) {setSessions(list);setMemory(mem)}
-    }).catch(e=>{if(!cancelled)setError(e.message)})
+    Promise.all([request(getToken,root+'/conversations'),request(getToken,root+'/memory'),
+      handoff>0?request(getToken,root+'/conversations/'+handoff):Promise.resolve(null)]).then(([list,mem,trip])=>{
+      if (!cancelled) {
+        setSessions(list);setMemory(mem)
+        if(trip){
+          setActive(trip.id);setMessages(trip.messages)
+          const w=trip.workspace
+          if(w?.criteria){setCriteria({...w.criteria,check_in:w.criteria.check_in||'',check_out:w.criteria.check_out||'',nightly_budget:w.criteria.nightly_budget||''});setHotels(w.hotels||[]);setView(w.view||'Hotels')}
+        }
+      }
+    }).catch(e=>{if(!cancelled)setError(e.message)}).finally(()=>{if(!cancelled&&handoff>0)setBusy(false)})
     return ()=>{cancelled=true}
-  }, [isSignedIn,getToken])
+  }, [isSignedIn,getToken,handoff])
   useEffect(()=>{end.current?.scrollIntoView({block:'nearest',behavior:'smooth'})},[messages,busy])
   function patch(key,value){setCriteria(c=>({...c,[key]:value}))}
   function applyWorkspace(w){

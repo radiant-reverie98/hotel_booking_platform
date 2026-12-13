@@ -2,11 +2,12 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
+from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
-from app.bookings import DB, Customer, Owner, Hold, data, expire_all, expire_room, price, room_lock
+from app.bookings import DB, Customer, Owner, Hold, data, expire_all, expire_room, price, room_lock, now
 from app.config import get_settings
 from app.hotels import hotel_data
 from app.models import Hotel, Partner, RoomType, Inventory, Booking
@@ -54,7 +55,10 @@ def stays(db: DB, city: str = "", check_in: date | None = None, check_out: date 
 
 
 def public_data(db,hotel):
-    return {k:v for k,v in hotel_data(db,hotel).items() if k not in {"review_reason","partner_id"}}
+    result = {k:v for k,v in hotel_data(db,hotel).items() if k not in {"review_reason","partner_id"}}
+    settings = get_settings()
+    result["test_payment_available"] = bool(hotel.is_demo and settings.allow_demo_bookings and settings.razorpay_key_id.startswith("rzp_test_") and settings.razorpay_key_secret)
+    return result
 
 
 @router.get("/api/stays/{hotel_id}")
@@ -79,6 +83,7 @@ def policy(hotel_id:int,terms:Terms,db:DB,partner:Owner):
 
 class Reservation(Hold):
     request_id: UUID
+    payment_method: Literal["pay_at_property","razorpay_test"] = "pay_at_property"
     guest_name: str=Field(min_length=2,max_length=150)
     guest_email: str=Field(min_length=3,max_length=254)
     guest_phone: str=Field(min_length=7,max_length=32)
@@ -101,11 +106,18 @@ def reserve(stay:Reservation,db:DB,user:Customer):
     key=str(stay.request_id)
     existing=db.scalar(select(Booking).where(Booking.request_id==key).with_for_update())
     if existing:
-        if existing.user_id!=user.id or existing.room_type_id!=room.id or existing.check_in!=stay.check_in or existing.check_out!=stay.check_out or existing.rooms!=stay.rooms or existing.guests!=stay.guests:
+        if existing.user_id!=user.id or existing.room_type_id!=room.id or existing.check_in!=stay.check_in or existing.check_out!=stay.check_out or existing.rooms!=stay.rooms or existing.guests!=stay.guests or existing.payment_method!=stay.payment_method:
             raise HTTPException(409,"Reservation request already used")
         return data(db,existing)
     hotel=db.scalar(catalog().where(Hotel.id==room.hotel_id))
-    if not hotel or not hotel.pay_at_property:
+    if not hotel:
+        raise HTTPException(404,"Property unavailable")
+    test = stay.payment_method == "razorpay_test"
+    settings = get_settings()
+    if test:
+        if not (hotel.is_demo and settings.allow_demo_bookings and settings.razorpay_key_id.startswith("rzp_test_") and settings.razorpay_key_secret and room.currency=="INR"):
+            raise HTTPException(409,"Razorpay test checkout is unavailable for this property")
+    elif not hotel.pay_at_property:
         raise HTTPException(409,"This property is not accepting pay-at-property bookings")
     expire_room(db,room.id)
     rows,result=price(db,stay,room)
@@ -114,7 +126,7 @@ def reserve(stay:Reservation,db:DB,user:Customer):
     for row in rows: row.reserved+=stay.rooms
     booking=Booking(user_id=user.id,room_type_id=room.id,check_in=stay.check_in,check_out=stay.check_out,
         rooms=stay.rooms,guests=stay.guests,total_amount=stay.expected_subtotal,currency=room.currency,
-        status="confirmed",payment_method="pay_at_property",guest_name=stay.guest_name,
+        status="pending" if test else "confirmed", expires_at=now()+timedelta(minutes=15) if test else None, payment_method=stay.payment_method,guest_name=stay.guest_name,
         guest_email=stay.guest_email,guest_phone=stay.guest_phone,request_id=key)
     db.add(booking)
     try: db.commit()

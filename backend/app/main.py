@@ -89,3 +89,6 @@ app.include_router(trending_router)
 
 from app.storefront import router as storefront_router
 app.include_router(storefront_router)
+
+from app.payments import router as payment_router
+app.include_router(payment_router)

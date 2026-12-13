@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user, require_partner
 from app.database import get_db, SessionLocal
 from app.config import get_settings
-from app.models import Booking, Hotel, Inventory, Partner, RoomType, User
+from app.models import Booking, Hotel, Inventory, Partner, RoomType, User, Payment
 
 router = APIRouter()
 DB = Annotated[Session, Depends(get_db)]
@@ -98,7 +98,8 @@ def price(db, stay, room):
 def data(db, b):
     room = db.get(RoomType, b.room_type_id)
     hotel = db.get(Hotel, room.hotel_id)
-    return {"id":b.id,"reference":f"CI-{b.id:06d}","hotel":hotel.name,"room":room.name,
+    payment=db.scalar(select(Payment).where(Payment.booking_id==b.id).order_by(Payment.id.desc()).limit(1))
+    return {"payment_status":payment.status if payment else None,"id":b.id,"reference":f"CI-{b.id:06d}","hotel":hotel.name,"room":room.name,
         "check_in":b.check_in,"check_out":b.check_out,"rooms":b.rooms,"guests":b.guests,
         "subtotal":str(b.total_amount),"currency":b.currency,"status":b.status,"payment_method":b.payment_method,"guest_name":b.guest_name,"guest_email":b.guest_email,"guest_phone":b.guest_phone,
         "expires_at":b.expires_at.isoformat()+"Z" if b.expires_at else None}

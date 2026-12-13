@@ -86,3 +86,15 @@ API routes: GET/POST /api/partner/hotels, PUT /api/partner/hotels/{hotel_id},
 POST /api/partner/hotels/{hotel_id}/rooms, PUT /api/partner/hotels/{hotel_id}/rooms/{room_id},
 GET/PUT /api/partner/hotels/{hotel_id}/rooms/{room_id}/inventory/{day},
 GET /api/admin/hotels, POST /api/admin/hotels/{hotel_id}/decision, GET /api/hotels.
+
+### Razorpay sandbox checkout
+Configure the following only in the local backend .env:
+```dotenv
+ALLOW_DEMO_BOOKINGS=true
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=
+```
+Enable automatic payment capture in the Razorpay test dashboard. Choose a fictional seeded hotel, enter guest details, select Pay online with Razorpay, then click Continue to payment. The checkout only accepts test keys and only creates test reservations for fictional properties. No live key or real accommodation is supported by this integration. The backend validates the order, signature, captured status, currency and amount; retries reuse the existing order. For interrupted checkouts, use Check payment status on the booking page.
+
+Optional: expose the back end via an HTTPS development tunnel and register `/api/payments/razorpay/webhook` with the `payment.captured` event in the test dashboard. Set RAZORPAY_WEBHOOK_SECRET to the webhook secret chosen there. A captured payment for an expired/cancelled reservation is flagged `refund_required` for manual sandbox reconciliation; no inventory is re-acquired and no real funds move. Automated refunds, live payments, taxes and receipts are not implemented.

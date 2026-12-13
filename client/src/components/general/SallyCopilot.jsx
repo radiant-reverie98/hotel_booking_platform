@@ -66,7 +66,7 @@ const SallyDrawer = () => {
         method:"POST", body:JSON.stringify({content, criteria})
       });
       setMessages(prev=>[...prev,result.user_message,result.message]);
-      if (result.workspace?.criteria) setCriteria(result.workspace.criteria);
+      if (result.tools_used.some(name=>name==="search_hotels"||name==="compare_hotels")&&result.workspace?.criteria) setCriteria(result.workspace.criteria);
     } catch (e) {
       setError(e.message); setInputValue(content);
       if (id) {
@@ -149,7 +149,7 @@ const SallyDrawer = () => {
                 Hi 👋<br />I'm Sally.
               </h3>
               <p className="text-[14.5px] text-slate-600 leading-relaxed mb-7">
-                I can help you discover hotels and compare available stays.
+                I can help you discover hotels, compare stays and prepare a reservation.
               </p>
 
               <p className="text-[12px] font-semibold text-slate-400 uppercase tracking-wider mb-3">
@@ -170,7 +170,7 @@ const SallyDrawer = () => {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {messages.map((message, index) => <SallyMessage key={message.id || index} role={message.role} content={message.content}/>)}
+              {messages.map((message, index) => <SallyMessage key={message.id || index} role={message.role} content={message.content} attachment={message.attachment}/>)}
             </div>
           )}
         </div>

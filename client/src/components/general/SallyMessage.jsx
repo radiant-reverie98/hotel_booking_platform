@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import SallyBookingCard from './SallyBookingCard'
 
 // Render the Markdown subset Sally uses as React text nodes, never injected HTML.
 const inline = (value) => String(value).split(/(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\n]+\*|\[[^\]\n]+\]\([^\s)]+\))/g).map((part,i)=>{
@@ -15,7 +16,7 @@ const listItem = line => line.match(/^\s*(?:(\d+)[.)]|[-*+])\s+(.+)$/)
 const heading = line => line.match(/^#{1,6}\s+(.+)$/)
 const divider = line => /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)
 
-export default function SallyMessage({ content, role }) {
+export default function SallyMessage({ content, role, attachment }) {
   if(role==='user') return <div className="ml-auto max-w-[86%] rounded-2xl rounded-br-md bg-[#007ACC] px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap break-words">{content}</div>
   const lines=String(content||'').replace(/\r\n/g,'\n').split('\n')
   const blocks=[]
@@ -53,5 +54,5 @@ export default function SallyMessage({ content, role }) {
     while(i<lines.length&&lines[i].trim()&&!listItem(lines[i])&&!heading(lines[i])&&!divider(lines[i])&&!lines[i].trim().startsWith('```')&&!(lines[i].includes('|')&&tableSeparator(lines[i+1])))paragraph.push(lines[i++])
     blocks.push(<p key={start} className="whitespace-pre-wrap break-words">{inline(paragraph.join('\n'))}</p>)
   }
-  return <div className="w-full min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3.5 text-sm leading-relaxed text-slate-700 space-y-3">{blocks}</div>
+  return <div className="min-w-0 w-full space-y-2"><div className="w-full min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3.5 text-sm leading-relaxed text-slate-700 space-y-3">{blocks}</div><SallyBookingCard attachment={attachment}/></div>
 }

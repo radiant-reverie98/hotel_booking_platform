@@ -184,6 +184,7 @@ class ChatMessage(Base):
     conversation_id: Mapped[int] = mapped_column(ForeignKey("ai_conversations.id", ondelete="CASCADE"), index=True)
     role: Mapped[str] = mapped_column(String(12))
     content: Mapped[str] = mapped_column(Text)
+    attachment: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

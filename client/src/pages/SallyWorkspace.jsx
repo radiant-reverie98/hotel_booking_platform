@@ -78,7 +78,7 @@ export default function SallyWorkspace() {
     try{
       if(!id){const c=await call('/conversations','POST');id=c.id;setActive(id);setSessions(prev=>[c,...prev])}
       const result=await call('/conversations/'+id+'/messages','POST',{content,criteria:{...criteria,check_in:criteria.check_in||null,check_out:criteria.check_out||null,nightly_budget:criteria.nightly_budget?Number(criteria.nightly_budget):null},selected_ids:selected})
-      setMessages(prev=>[...prev,result.user_message,result.message]);if(result.tools_used.length)applyWorkspace(result.workspace)
+      setMessages(prev=>[...prev,result.user_message,result.message]);if(result.tools_used.some(name=>name==="search_hotels"||name==="compare_hotels"))applyWorkspace(result.workspace)
       setMemoryStatus(result.memory_status)
       setSessions(await call('/conversations'))
     }catch(e){
@@ -131,7 +131,7 @@ export default function SallyWorkspace() {
         </div>
         <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
           {!messages.length&&<div className="pt-5"><h3 className="text-xl font-bold">Where are we going?</h3><p className="text-sm text-slate-500 my-3">Tell me what matters to you. I can check our inventory, compare stays and help you choose.</p>{prompts.map(p=><button disabled={busy} key={p} onClick={()=>send(p)} className="block text-left w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm mb-2 hover:border-sky-300">{p}</button>)}</div>}
-          {messages.map(m=><SallyMessage key={m.id} role={m.role} content={m.content}/>)}
+          {messages.map(m=><SallyMessage key={m.id} role={m.role} content={m.content} attachment={m.attachment}/>)}
           {busy&&<p className="text-sm text-slate-500 animate-pulse">Sally is working on your request…</p>}
           {error&&<p role="alert" className="text-sm text-red-700 bg-red-50 p-3 rounded-lg">{error}</p>}
           {memoryStatus==='unavailable'&&<p className="text-xs text-slate-500">Past-trip memory is temporarily unavailable; this chat is still saved.</p>}

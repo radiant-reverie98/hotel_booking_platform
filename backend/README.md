@@ -144,3 +144,17 @@ events, durable tombstones and chunked pagination. Hotel/review vectors are
 populated for later agent retrieval; Sally currently uses direct SQL for them.
 Past conversational retrieval uses only the new local memory collection.
 Older embedding-provider collections are not automatically migrated/deleted.
+
+### Sally booking specialist
+
+After `alembic upgrade head`, Sally can find live room options, prepare a
+reservation quote, check availability, and retrieve the signed-in customer's
+booking status and history. Booking cards are generated from SQL quote results
+and saved as message attachments. They contain no authorization token or guest
+contact information. "Review & reserve" opens the existing room checkout with
+the selected hotel, room, dates and party size. Any price in the card is an
+estimate until checkout revalidates; the amount in the URL is display-only.
+No AI tool creates a booking, reserves inventory, cancels a reservation or
+collects payment. Checkout still requires explicit guest input and consent.
+Demo checkout uses Razorpay test mode only when configured; otherwise eligible
+properties can use the existing pay-at-property flow.

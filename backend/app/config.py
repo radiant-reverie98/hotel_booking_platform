@@ -12,11 +12,14 @@ class Settings(BaseSettings):
     clerk_issuer: str = ""
     clerk_authorized_parties: list[str] = ["http://localhost:5173"]
     ai_api_key: str = ""
-    ai_base_url: str = "https://api.openai.com/v1"
-    ai_model: str = "gpt-4o-mini"
+    ai_base_url: str = "https://api.groq.com/openai/v1"
+    ai_model: str = "openai/gpt-oss-120b"
     ai_embedding_api_key: str = ""
     ai_embedding_base_url: str = ""
-    ai_embedding_model: str = "text-embedding-3-small"
+    ai_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    ingestion_interval_seconds: int = 30
+    embedding_cache_dir: str = ".embedding_cache"
     qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_api_key: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

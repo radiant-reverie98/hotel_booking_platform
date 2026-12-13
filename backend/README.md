@@ -103,12 +103,11 @@ Optional: expose the back end via an HTTPS development tunnel and register `/api
 
 From the repository root: `docker compose up -d mysql redis qdrant`.
 From backend: configure the existing .env with AI_API_KEY, AI_BASE_URL
-(default OpenAI), AI_MODEL, AI_EMBEDDING_MODEL and QDRANT_URL (local defaults
+(default Groq), AI_MODEL, AI_EMBEDDING_MODEL and QDRANT_URL (local defaults
 in .env.example). Run `alembic upgrade head` then
 `uvicorn app.main:app --reload`. Never put the AI key in the Vite environment.
 The default provider is OpenAI-compatible Chat Completions with function calls
-and Embeddings endpoints; alternate providers must support compatible schemas.
-A separate embedding endpoint/key can be configured.
+endpoint; alternate providers must support compatible schemas. Embeddings now use local FastEmbed.
 
 At /workspace, authenticated users can create, resume and delete MySQL-backed
 conversations. The model calls two read-only inventory tools: hotel search and
@@ -116,14 +115,32 @@ comparison, with actual daily stock, room subtotal, amenities, cancellation
 terms and completed-stay review data. Rates without dates are estimates; checkout
 must revalidate all rates. The agent cannot execute payments or reservations.
 
-Cross-conversation semantic memory is opt-in via Sally's settings. It embeds
-user messages (bounded to the latest 40 on each turn), queries Qdrant with an
+Cross-conversation semantic memory is opt-in via Sally's settings. The worker embeds
+opted-in user messages and Sally queries Qdrant with an
 owner filter and rechecks every retrieved message against MySQL ownership.
 Explicit preferences can be edited or cleared. Turning memory off clears
 preferences and requests vector deletion; deleting a trip removes its SQL
 history and attempts vector cleanup. If Qdrant fails, current chat still works.
-Chats and opted-in messages are sent to the configured model/embedding providers.
+Chats and retrieved memories are sent to the configured chat model; embeddings run locally.
 Use non-sensitive travel information. A production deployment needs provider
 privacy review, authenticated Qdrant, per-user request limits, background
 incremental indexing, deletion retries, and concurrent-turn coordination.
 Local attractions and itinerary agents are not connected in this milestone.
+
+## Continuous ingestion worker
+Install requirements and run `alembic upgrade head`. Set AI_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+in backend/.env; embedding API keys and Ollama are no longer needed.
+Start Redis and Qdrant. In separate terminals in backend, run:
+    celery -A app.worker:celery worker --pool=solo --concurrency=1 --loglevel=INFO
+    celery -A app.worker:celery beat --loglevel=INFO
+On Windows, Celery's solo pool is development-only; production should run Linux.
+The first run downloads the embedding model. One scheduler dispatches a
+reconciliation every 30 seconds. A Redis lock prevents concurrent sweeps.
+MySQL fingerprints track successful Qdrant writes; only changed records
+are embedded, and removed or ineligible records are deleted. Existing source
+data is backfilled automatically. Current implementation scans source rows
+each sweep (not transactional outbox/CDC); production should use incremental
+events, durable tombstones and chunked pagination. Hotel/review vectors are
+populated for later agent retrieval; Sally currently uses direct SQL for them.
+Past conversational retrieval uses only the new local memory collection.
+Older embedding-provider collections are not automatically migrated/deleted.

@@ -192,3 +192,11 @@ class TravelMemory(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     preferences: Mapped[str] = mapped_column(Text, default="")
+
+
+class IngestionRecord(Base):
+    __tablename__ = "ai_ingestion_records"
+    collection: Mapped[str] = mapped_column(String(100), primary_key=True)
+    source_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

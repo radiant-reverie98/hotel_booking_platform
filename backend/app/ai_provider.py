@@ -1,6 +1,7 @@
 """Server-only OpenAI-compatible calls and scoped semantic chat retrieval."""
 import hashlib
 import json
+from functools import lru_cache
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from sqlalchemy import select
@@ -21,39 +22,42 @@ def chat(messages, tools):
     return request(s.ai_base_url, "/chat/completions", s.ai_api_key,
         {"model": s.ai_model, "messages": messages, "tools": tools, "tool_choice": "auto", "max_tokens": 1800})["choices"][0]["message"]
 
-def embeddings(texts):
+@lru_cache(maxsize=1)
+def embedding_model():
+    from fastembed import TextEmbedding
     s = get_settings()
-    result = request(s.ai_embedding_base_url or s.ai_base_url, "/embeddings",
-        s.ai_embedding_api_key or s.ai_api_key, {"model": s.ai_embedding_model, "input": texts})
-    return [x["embedding"] for x in sorted(result["data"], key=lambda x:x["index"])]
+    return TextEmbedding(model_name=s.ai_embedding_model, cache_dir=s.embedding_cache_dir)
 
-def collection():
-    s = get_settings()
-    return "checkinn_memory_" + hashlib.sha256((s.ai_embedding_base_url or s.ai_base_url).encode()+s.ai_embedding_model.encode()).hexdigest()[:16]
+def embeddings(texts, query=False):
+    model=embedding_model()
+    method=model.query_embed if query else model.passage_embed
+    return [v.tolist() for v in method(texts)]
 
-def vector_request(path, payload=None, method=None):
-    s = get_settings()
-    return request(s.qdrant_url, "/collections/"+collection()+path, s.qdrant_api_key, payload, method, qdrant=True)
+def collection(kind="memory"):
+    s=get_settings()
+    return "checkinn_"+kind+"_"+hashlib.sha256(("fastembed:"+s.ai_embedding_model).encode()).hexdigest()[:16]
+
+def vector_request(path, payload=None, method=None, kind="memory"):
+    s=get_settings()
+    return request(s.qdrant_url, "/collections/"+collection(kind)+path, s.qdrant_api_key, payload, method, qdrant=True)
+
+def ensure_collection(kind):
+    try:
+        vector_request("",kind=kind)
+        return False
+    except HTTPError as exc:
+        if exc.code!=404: raise
+    dimension=len(embeddings(["dimension check"])[0])
+    try:
+        vector_request("",{"vectors":{"size":dimension,"distance":"Cosine"}},"PUT",kind=kind)
+        return True
+    except HTTPError as exc:
+        if exc.code!=409: raise
+        return False
 
 def retrieve(db, user_id, conversation_id, query, message_id):
-    # Re-index bounded recent history to backfill opt-in or recover from outages.
-    rows = db.execute(select(ChatMessage, Conversation.id).join(Conversation)
-        .where(Conversation.user_id==user_id, ChatMessage.role=="user")
-        .order_by(ChatMessage.id.desc()).limit(40)).all()
-    prior = [(m,c) for m,c in rows if m.id != message_id]
-    vectors = embeddings([query]+[m.content for m,c in prior])
-    try:
-        vector_request("")
-    except HTTPError as exc:
-        if exc.code != 404: raise
-        try:
-            vector_request("", {"vectors":{"size":len(vectors[0]),"distance":"Cosine"}}, "PUT")
-        except HTTPError as race:
-            if race.code != 409: raise
-    points = [{"id":message_id, "vector":vectors[0], "payload":{"user_id":user_id,"conversation_id":conversation_id}}]
-    points += [{"id":m.id,"vector":v,"payload":{"user_id":user_id,"conversation_id":c}}
-               for (m,c),v in zip(prior,vectors[1:])]
-    vector_request("/points?wait=true", {"points":points}, "PUT")
+    # The worker owns document ingestion; only the query is embedded here.
+    vectors=embeddings([query],query=True)
     hits = vector_request("/points/query", {"query":vectors[0], "limit":5, "score_threshold":0.35,
         "filter":{"must":[{"key":"user_id","match":{"value":user_id}}],
                   "must_not":[{"key":"conversation_id","match":{"value":conversation_id}}]}, "with_payload":False})["result"]["points"]

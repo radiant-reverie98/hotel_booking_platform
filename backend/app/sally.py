@@ -4,10 +4,10 @@ from datetime import date, datetime, timedelta, UTC
 from decimal import Decimal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator, ValidationError
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, update
 from app.bookings import Customer, DB
 from app.config import get_settings
-from app.models import Conversation, ChatMessage, TravelMemory, Hotel, RoomType, Inventory, Review, Booking, HotelAmenity, HotelPhoto
+from app.models import Conversation, ChatMessage, TravelMemory, IngestionRecord, Hotel, RoomType, Inventory, Review, Booking, HotelAmenity, HotelPhoto
 from app.storefront import catalog
 from app import ai_provider
 
@@ -141,6 +141,9 @@ def memory(db:DB,user:Customer):
 def save_memory(payload:MemoryInput,db:DB,user:Customer):
     m=db.get(TravelMemory,user.id)
     if not m: m=TravelMemory(user_id=user.id); db.add(m)
+    if not payload.enabled:
+        db.execute(update(IngestionRecord).where(IngestionRecord.collection==ai_provider.collection(),
+            IngestionRecord.source_id.in_(select(ChatMessage.id).join(Conversation).where(Conversation.user_id==user.id))).values(fingerprint=""))
     m.enabled=payload.enabled; m.preferences=payload.preferences if payload.enabled else ""
     db.commit()
     result={"enabled":m.enabled,"preferences":m.preferences}

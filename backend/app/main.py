@@ -1,3 +1,6 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -9,7 +12,26 @@ from app.auth import current_user, require_admin, require_partner, require_owned
 from app.models import User, Partner, Hotel
 from sqlalchemy import select
 
-app = FastAPI(title="CheckInn Core API", version="0.1.0")
+from app.bookings import router as booking_router, expire_all
+
+@asynccontextmanager
+async def lifespan(app):
+    async def cleanup():
+        while True:
+            try:
+                await asyncio.to_thread(expire_all)
+            except Exception:
+                logging.getLogger(__name__).exception("Booking expiry cleanup failed")
+            await asyncio.sleep(30)
+    task = asyncio.create_task(cleanup())
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+app = FastAPI(title="CheckInn Core API", version="0.1.0", lifespan=lifespan)
+app.include_router(booking_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,

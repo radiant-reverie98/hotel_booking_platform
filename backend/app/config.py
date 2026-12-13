@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     ai_embedding_api_key: str = ""
     ai_embedding_base_url: str = ""
     ai_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    tavily_api_key: str = ""
+    ors_api_key: str = ""
+    open_meteo_api_key: str = ""
+    travel_refresh_enabled: bool = False
+    travel_refresh_interval_seconds: int = 21600
     redis_url: str = "redis://127.0.0.1:6379/0"
     ingestion_interval_seconds: int = 30
     embedding_cache_dir: str = ".embedding_cache"

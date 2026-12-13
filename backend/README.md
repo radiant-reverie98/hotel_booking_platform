@@ -158,3 +158,48 @@ No AI tool creates a booking, reserves inventory, cancels a reservation or
 collects payment. Checkout still requires explicit guest input and consent.
 Demo checkout uses Razorpay test mode only when configured; otherwise eligible
 properties can use the existing pay-at-property flow.
+
+## Sally destination research and itinerary planner
+
+Pull the feature branch, keep your current backend .env, and add:
+    
+    TAVILY_API_KEY=your_tavily_key
+    ORS_API_KEY=your_openrouteservice_key
+    OPEN_METEO_API_KEY=
+
+Use a licensed Open-Meteo customer endpoint key for commercial use; the empty
+key uses the non-commercial/development endpoint. Obtain Tavily and ORS keys
+from their official dashboards and check provider quotas and terms before
+production. No new Python or frontend dependencies are required.
+
+Run `alembic upgrade head` (0008_sally_itinerary), restart FastAPI and Vite.
+In Sally's workspace, ask for a dated destination itinerary, visitor-review
+based recommendations, a ticket price, opening hours, weather or route
+estimates. The itinerary tab supports rescheduling and removing visits; the
+Recheck trip button refreshes route/weather and searches for source updates.
+No customer information should be included in research queries. The model
+receives active trip context and enabled memory, and selects typed specialist
+tools; source excerpts must match current retrieved evidence. The source
+retrieval timestamp does NOT certify the publisher's last update date.
+
+Optional scheduled rechecks (disabled by default to conserve provider quotas):
+
+    TRAVEL_REFRESH_ENABLED=true
+    TRAVEL_REFRESH_INTERVAL_SECONDS=21600
+
+Restart Celery worker and the single beat scheduler after changing these
+settings. One due upcoming trip is checked per cycle; the schedule stays
+unchanged. Open/reopen the conversation to see updated checks. The task
+refreshes source references and flags old excerpts for re-reading; it does
+not guarantee ticket prices or opening hours have been independently verified.
+
+Limits: these tools do not purchase attraction tickets, guarantee review
+authenticity, infer opening hours, verify real-time traffic, or provide an
+official severe-weather alert feed. Weather is a forecast with a 16-day
+horizon. Route times are road-network estimates. Missing or conflicting
+source evidence must be explicitly shown as unverified; budget is a target,
+not a calculated total. Tavily review-related search results are not a native
+Google Places or Tripadvisor review API. Review provider terms and content
+retention requirements before production.
+
+Focused tests: `python -m unittest discover -s tests -p test_travel_agent.py -v`

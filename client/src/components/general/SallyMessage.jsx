@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import SallyTravelCard from './SallyTravelCard'
 import SallyBookingCard from './SallyBookingCard'
 
 // Render the Markdown subset Sally uses as React text nodes, never injected HTML.
@@ -54,5 +55,11 @@ export default function SallyMessage({ content, role, attachment }) {
     while(i<lines.length&&lines[i].trim()&&!listItem(lines[i])&&!heading(lines[i])&&!divider(lines[i])&&!lines[i].trim().startsWith('```')&&!(lines[i].includes('|')&&tableSeparator(lines[i+1])))paragraph.push(lines[i++])
     blocks.push(<p key={start} className="whitespace-pre-wrap break-words">{inline(paragraph.join('\n'))}</p>)
   }
-  return <div className="min-w-0 w-full space-y-2"><div className="w-full min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3.5 text-sm leading-relaxed text-slate-700 space-y-3">{blocks}</div><SallyBookingCard attachment={attachment}/></div>
+  return <div className="min-w-0 w-full space-y-2"><div className="w-full min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3.5 text-sm leading-relaxed text-slate-700 space-y-3">{blocks}</div><Artifact attachment={attachment}/></div>
+}
+
+function Artifact({attachment}) {
+  if(!attachment)return null
+  if(attachment.kind==='combined')return <div className="space-y-3">{attachment.cards.map((c,i)=><Artifact key={i} attachment={c}/>)}</div>
+  return <><SallyBookingCard attachment={attachment}/><SallyTravelCard attachment={attachment}/></>
 }

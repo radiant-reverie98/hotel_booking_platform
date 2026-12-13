@@ -4,13 +4,14 @@ import { ArrowUp, Hotel, Plus, Trash2, Sparkles, MapPin, Star, SlidersHorizontal
 import { request } from '../api/backend'
 import { useAuthState } from '../auth/authContext'
 import { BookingHistory } from '../components/general/BookingPanel'
+import { SallyItineraryEditor } from '../components/general/SallyTravelCard'
 import SallyMessage from '../components/general/SallyMessage'
 
 const root = '/api/sally'
 const field = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800'
 const money = v => '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 const initial = p => ({ city: p.get('city') === 'All' ? '' : p.get('city') || '', check_in: p.get('check_in') || '', check_out: p.get('check_out') || '', guests: Number(p.get('guests') || 2), rooms: Number(p.get('rooms') || 1), nightly_budget: '', required_amenities: [], preferred_amenities: [] })
-const prompts = ['Find a hotel for my next trip', 'Compare hotels with good reviews', 'Help me choose a stay with a pool']
+const prompts = ['Find a hotel for my next trip', 'Compare hotels with good reviews', 'Plan a weekend itinerary with local attractions']
 
 export default function SallyWorkspace() {
   const { isSignedIn, getToken, isLoaded } = useAuthState()
@@ -19,6 +20,7 @@ export default function SallyWorkspace() {
   const [sessions, setSessions] = useState([])
   const [active, setActive] = useState(null)
   const [messages, setMessages] = useState([])
+  const [itinerary, setItinerary] = useState(null)
   const [hotels, setHotels] = useState([])
   const [view, setView] = useState(params.get('checkout') === '1' ? 'Trips' : 'Hotels')
   const [selected, setSelected] = useState(() => Number(params.get('hotel')) ? [Number(params.get('hotel'))] : [])
@@ -39,9 +41,10 @@ export default function SallyWorkspace() {
       if (!cancelled) {
         setSessions(list);setMemory(mem)
         if(trip){
-          setActive(trip.id);setMessages(trip.messages)
+          setActive(trip.id);setMessages(trip.messages);setItinerary(trip.itinerary)
           const w=trip.workspace
           if(w?.criteria){setCriteria({...w.criteria,check_in:w.criteria.check_in||'',check_out:w.criteria.check_out||'',nightly_budget:w.criteria.nightly_budget||''});setHotels(w.hotels||[]);setView(w.view||'Hotels')}
+          if(trip.itinerary)setView('Itinerary')
         }
       }
     }).catch(e=>{if(!cancelled)setError(e.message)}).finally(()=>{if(!cancelled&&handoff>0)setBusy(false)})
@@ -59,11 +62,11 @@ export default function SallyWorkspace() {
     try{
       const data=await call('/conversations/'+id)
       setActive(id);setMessages(data.messages);setHotels([]);setSelected([]);setCriteria(initial(new URLSearchParams()));setView('Hotels')
-      applyWorkspace(data.workspace)
+      applyWorkspace(data.workspace);setItinerary(data.itinerary);if(data.itinerary)setView('Itinerary')
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
   function newTrip(){
-    setActive(null);setMessages([]);setHotels([]);setSelected([]);setCriteria(initial(new URLSearchParams()));setView('Hotels');setError('');setMemoryStatus('')
+    setActive(null);setItinerary(null);setMessages([]);setHotels([]);setSelected([]);setCriteria(initial(new URLSearchParams()));setView('Hotels');setError('');setMemoryStatus('')
   }
   async function remove(){
     if(!active||!window.confirm('Delete this conversation?'))return
@@ -79,12 +82,19 @@ export default function SallyWorkspace() {
       if(!id){const c=await call('/conversations','POST');id=c.id;setActive(id);setSessions(prev=>[c,...prev])}
       const result=await call('/conversations/'+id+'/messages','POST',{content,criteria:{...criteria,check_in:criteria.check_in||null,check_out:criteria.check_out||null,nightly_budget:criteria.nightly_budget?Number(criteria.nightly_budget):null},selected_ids:selected})
       setMessages(prev=>[...prev,result.user_message,result.message]);if(result.tools_used.some(name=>name==="search_hotels"||name==="compare_hotels"))applyWorkspace(result.workspace)
+      setItinerary(result.itinerary);if(result.tools_used.some(n=>['save_itinerary','modify_itinerary','revalidate_itinerary'].includes(n))&&result.itinerary)setView('Itinerary')
       setMemoryStatus(result.memory_status)
       setSessions(await call('/conversations'))
     }catch(e){
       setError(e.message);setInput(content)
-      if(id){try{const data=await call('/conversations/'+id);setMessages(data.messages)}catch{/* Keep visible history if offline. */}}
+      if(id){try{const data=await call('/conversations/'+id);setMessages(data.messages);setItinerary(data.itinerary)}catch{/* Keep visible history if offline. */}}
     }finally{setBusy(false)}
+  }
+  async function editItinerary(payload){
+    if(busy||!active)return
+    setBusy(true);setError('')
+    try{setItinerary(await call('/conversations/'+active+'/itinerary','PATCH',payload))}
+    catch(e){setError(e.message)}finally{setBusy(false)}
   }
   async function saveMemory(){
     setBusy(true);setError('')
@@ -107,8 +117,8 @@ export default function SallyWorkspace() {
           <label className="text-xs font-medium text-slate-600">Nightly budget (all rooms)<input className={field} type="number" min="1" placeholder="Any budget" value={criteria.nightly_budget} onChange={e=>patch('nightly_budget',e.target.value)}/></label>
           <button disabled={busy} className="bg-[#007ACC] text-white rounded-lg px-4 py-2 text-sm font-semibold col-span-2 xl:col-span-3 disabled:opacity-50">Search with Sally</button>
         </form>
-        <nav className="flex items-center gap-2 my-6 border-b border-slate-200">{['Hotels','Compare','Trips'].map(t=><button key={t} onClick={()=>setView(t)} className={'px-4 py-3 text-sm font-semibold border-b-2 '+(view===t?'border-sky-600 text-sky-700':'border-transparent text-slate-500')}>{t}{t==='Compare'&&selected.length?' ('+selected.length+')':''}</button>)}</nav>
-        {view==='Trips'?<BookingHistory/>:<>
+        <nav className="flex items-center gap-2 my-6 border-b border-slate-200">{['Hotels','Compare','Itinerary','Trips'].map(t=><button key={t} onClick={()=>setView(t)} className={'px-4 py-3 text-sm font-semibold border-b-2 '+(view===t?'border-sky-600 text-sky-700':'border-transparent text-slate-500')}>{t}{t==='Compare'&&selected.length?' ('+selected.length+')':''}</button>)}</nav>
+        {view==='Itinerary'?<SallyItineraryEditor plan={itinerary} onEdit={editItinerary} onRecheck={()=>send('Revalidate my saved itinerary using current sources, routes and weather.')} busy={busy}/>:view==='Trips'?<BookingHistory/>:<>
           {view==='Compare'&&<button disabled={busy||selected.length<2} onClick={()=>send('Compare my selected hotels using prices, amenities, cancellation policies and review evidence.')} className="mb-4 rounded-lg bg-[#007ACC] text-white px-4 py-2 text-sm font-semibold disabled:opacity-50">Compare selected hotels</button>}
           {!hotels.length?<div className="bg-white rounded-2xl border border-dashed border-slate-300 py-16 px-4 text-center"><Hotel className="mx-auto mb-3 text-slate-400" size={32}/><h2 className="font-semibold">Your hotel results appear here</h2><p className="mt-2 text-sm text-slate-500">Tell Sally your destination and budget to get started.</p></div>:<div className="grid gap-4 xl:grid-cols-2">
             {(view==='Compare'&&selected.length?hotels.filter(h=>selected.includes(h.id)):hotels).map(h=><article key={h.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -130,7 +140,7 @@ export default function SallyWorkspace() {
           {memoryOpen&&<div className="mt-3 bg-slate-50 rounded-xl p-3 text-sm"><label className="flex gap-2 font-medium"><input type="checkbox" checked={memory.enabled} onChange={e=>setMemory(m=>({...m,enabled:e.target.checked}))}/> Personalize across conversations</label><p className="text-xs text-slate-500 my-2">When on, Sally can use relevant past messages for future trips. Chats remain saved when off.</p><textarea disabled={!memory.enabled} className={field} placeholder="Your travel preferences (optional)" value={memory.preferences} maxLength={2000} onChange={e=>setMemory(m=>({...m,preferences:e.target.value}))}/><button disabled={busy} onClick={saveMemory} className="mt-2 text-sky-700 font-semibold">Save settings</button></div>}
         </div>
         <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
-          {!messages.length&&<div className="pt-5"><h3 className="text-xl font-bold">Where are we going?</h3><p className="text-sm text-slate-500 my-3">Tell me what matters to you. I can check our inventory, compare stays and help you choose.</p>{prompts.map(p=><button disabled={busy} key={p} onClick={()=>send(p)} className="block text-left w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm mb-2 hover:border-sky-300">{p}</button>)}</div>}
+          {!messages.length&&<div className="pt-5"><h3 className="text-xl font-bold">Where are we going?</h3><p className="text-sm text-slate-500 my-3">Tell me what matters to you. I can compare stays, research local attractions and build a dated itinerary.</p>{prompts.map(p=><button disabled={busy} key={p} onClick={()=>send(p)} className="block text-left w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm mb-2 hover:border-sky-300">{p}</button>)}</div>}
           {messages.map(m=><SallyMessage key={m.id} role={m.role} content={m.content} attachment={m.attachment}/>)}
           {busy&&<p className="text-sm text-slate-500 animate-pulse">Sally is working on your request…</p>}
           {error&&<p role="alert" className="text-sm text-red-700 bg-red-50 p-3 rounded-lg">{error}</p>}

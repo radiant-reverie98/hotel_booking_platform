@@ -176,6 +176,7 @@ class Conversation(TimestampMixin, Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str] = mapped_column(String(120), default="New trip")
     workspace: Mapped[str] = mapped_column(Text, default="{}")
+    itinerary: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ChatMessage(Base):

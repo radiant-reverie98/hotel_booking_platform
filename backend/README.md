@@ -203,3 +203,24 @@ Google Places or Tripadvisor review API. Review provider terms and content
 retention requirements before production.
 
 Focused tests: `python -m unittest discover -s tests -p test_travel_agent.py -v`
+
+### Research recovery and diagnostics
+
+Sally ranks government domains for published facts and review/discussion sources
+for visitor evidence. It attempts one alternative query per named place/topic
+when matching evidence is missing, bounded to 10 search and 5 fetch calls per
+turn. Authentication and quota failures stop additional TinyFish attempts.
+Valid excerpts survive partial publishing failures, and a server-side recovery
+pass renders relevant exact excerpts even if the model forgets to publish.
+Search snippets are distinguished from fetched page passages and are not
+guarantees of fact, current admission or authentic visitor reviews. Conflicting
+reports stay separate; missing requested place/topic checks are identified.
+The original retrieval time is retained on a five-minute, bounded, per-process
+public research cache (64 entries). Errors and empty results are not cached.
+Logs show search acceptance counts, fetch success, publishing rejection reason,
+provider HTTP status and cache hits, without recording queries, keys or response
+bodies. The cache does not share data across processes or replace the RAG store.
+
+Run focused offline tests:
+`python -m unittest discover -s tests -p 'test_travel*.py' -v`
+and `python -m unittest discover -s tests -p 'test_tinyfish.py' -v`.

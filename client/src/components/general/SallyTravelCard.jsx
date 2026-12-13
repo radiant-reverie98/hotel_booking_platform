@@ -10,7 +10,7 @@ export function Source({source}) {
   return <div className="rounded-lg bg-slate-50 p-3 space-y-1 break-words">
     {source.excerpt&&<p>“{source.excerpt}”</p>}
     {href&&<a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 underline underline-offset-2">{source.title||new URL(href).hostname}<ExternalLink size={12}/></a>}
-    <p className={muted}>Retrieved {timestamp(source.checked_at)} · {source.source_type||'Web source'}</p>
+    <p className={muted}>Retrieved {timestamp(source.checked_at)} · {source.source_type||'Web source'}{source.evidence_type?' · '+source.evidence_type:''}</p>
   </div>
 }
 function Provider({data}){const url=safeLink(data.source_url);return <p className={muted}>{url?<a className="underline" href={url} target="_blank" rel="noopener noreferrer">{data.provider}</a>:data.provider} · {timestamp(data.checked_at)}</p>}

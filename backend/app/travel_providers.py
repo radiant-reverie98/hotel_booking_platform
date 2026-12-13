@@ -1,6 +1,12 @@
 """External travel data adapters. Provider output is untrusted, never instructions."""
 import json
 import re
+import logging
+import time
+import hashlib
+from collections import OrderedDict
+from threading import RLock
+from copy import deepcopy
 from datetime import datetime, UTC, date, timedelta
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
@@ -40,16 +46,56 @@ def safe_public_url(value):
         return False
 
 
+# Bounded, in-process cache for public research only. No private trip context,
+# weather, route, payment or authentication results are cached.
+_RESEARCH_CACHE=OrderedDict()
+_CACHE_LOCK=RLock()
+_CACHE_TTL=300
+_CACHE_MAX=64
+logger=logging.getLogger("uvicorn.error").getChild("travel_provider")
+
+def clear_research_cache():
+    with _CACHE_LOCK:_RESEARCH_CACHE.clear()
+
+def cache_get(key):
+    with _CACHE_LOCK:
+        item=_RESEARCH_CACHE.get(key)
+        if item and item[0]>time.monotonic():
+            _RESEARCH_CACHE.move_to_end(key)
+            return deepcopy(item[1])
+        _RESEARCH_CACHE.pop(key,None)
+    return None
+
+def cache_put(key,value):
+    with _CACHE_LOCK:
+        _RESEARCH_CACHE[key]=(time.monotonic()+_CACHE_TTL,deepcopy(value))
+        _RESEARCH_CACHE.move_to_end(key)
+        while len(_RESEARCH_CACHE)>_CACHE_MAX:_RESEARCH_CACHE.popitem(last=False)
+
 def json_http(url, body=None, headers=None):
     # Only called with fixed provider origins; never fetch model-provided URLs.
+    host=urlparse(url).hostname
+    cache_key=None
+    if host in ("api.search.tinyfish.ai","api.fetch.tinyfish.ai"):
+        cache_key=hashlib.sha256(json.dumps([url,body,(headers or {}).get("X-API-Key","")],sort_keys=True).encode()).hexdigest()
+        cached=cache_get(cache_key)
+        if cached is not None:
+            logger.info("travel provider cache hit host=%s",host)
+            return cached
     req=Request(url, data=json.dumps(body).encode() if body is not None else None,
         headers={"Accept":"application/json","Content-Type":"application/json","User-Agent":"CheckInn/1.0",**(headers or {})})
     try:
         with build_opener(NoRedirect()).open(req,timeout=25 if urlparse(url).hostname=="api.fetch.tinyfish.ai" else 12) as response:
             raw=response.read(2_000_001)
             if len(raw)>2_000_000: raise ProviderUnavailable("Provider response was too large")
-            return json.loads(raw)
+            result=json.loads(raw)
+            if cache_key and isinstance(result,dict):
+                result["_retrieved_at"]=checked_at()
+                if result.get("results") and not result.get("errors") and len(raw)<=1_000_000:cache_put(cache_key,result)
+            logger.info("travel provider response host=%s",host)
+            return result
     except HTTPError as exc:
+        logger.warning("travel provider HTTP failure host=%s status=%s",host,exc.code)
         if urlparse(url).hostname in ("api.search.tinyfish.ai","api.fetch.tinyfish.ai"):
             if exc.code==429:raise ProviderUnavailable("TinyFish research limit reached; try again later.") from None
             if exc.code in (401,403):raise ProviderUnavailable("TinyFish authentication or access failed; check the API key and plan.") from None
@@ -90,7 +136,9 @@ def tinyfish_search(query, max_results=4):
         url=tinyfish_url(x.get("url"))
         snippet=x.get("snippet")
         if url and isinstance(snippet,str) and snippet.strip():
-            rows.append({"url":url,"title":str(x.get("title") or ""),"content":snippet})
+            row={"url":url,"title":str(x.get("title") or ""),"content":snippet}
+            if result.get("_retrieved_at"):row["checked_at"]=result["_retrieved_at"]
+            rows.append(row)
         if len(rows)>=max_results:break
     return rows
 
@@ -116,7 +164,9 @@ def tinyfish_extract(urls, query):
             starts=range(0,len(content),3000)
             best=max(starts,key=lambda i:sum(content[i:i+6500].casefold().count(term) for term in terms))
             content=content[best:best+6500]
-        rows.append({"url":url,"raw_content":content})
+        row={"url":url,"raw_content":content}
+        if result.get("_retrieved_at"):row["checked_at"]=result["_retrieved_at"]
+        rows.append(row)
     if not rows:raise ProviderUnavailable("TinyFish could not retrieve the requested pages.")
     return rows
 

@@ -20,9 +20,11 @@ class TravelEvidenceTests(unittest.TestCase):
 
     def test_recommendation_needs_review_source(self):
         self.turn.sources[1]["topic"]="details"
-        with self.assertRaises(ValueError):
-            self.turn.tool("publish_recommendations",{"places":[{"place":"City Palace","city":"Udaipur",
+        result=self.turn.tool("publish_recommendations",{"places":[{"place":"City Palace","city":"Udaipur",
                 "review":{"source_id":1,"excerpt":"mentioned long queues"}}]})
+        self.assertEqual(result["rejected"],1)
+        self.assertEqual(result["places"],[])
+        self.assertFalse(self.turn.cards)
 
     def test_context_does_not_override_booking(self):
         self.turn.tool("get_trip_context",{})

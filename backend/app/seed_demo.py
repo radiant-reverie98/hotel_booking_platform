@@ -55,7 +55,7 @@ def seed(db, owner_id=None, days=180):
             name = f"{name} — Demo"
             hotel = db.scalar(select(Hotel).where(Hotel.partner_id == partner.id, Hotel.name == name))
             if hotel is None:
-                hotel = Hotel(partner_id=partner.id, name=name, property_type=["Hotel", "Boutique Hotel", "Resort"][tier],
+                hotel = Hotel(is_demo=True, partner_id=partner.id, name=name, property_type=["Hotel", "Boutique Hotel", "Resort"][tier],
                               city=city, address=f"Illustrative location, {city}, {state}, India",
                               description=f"Fictional sample stay in {city}, with comfortable rooms and a relaxing atmosphere. Stock photos are illustrative.",
                               cancellation_policy="Demo policy: free cancellation until 48 hours before arrival.",

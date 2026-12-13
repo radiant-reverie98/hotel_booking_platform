@@ -26,3 +26,42 @@ export function useHotels() {
   }, [])
   return state
 }
+
+export function useTrendingHotels() {
+  const [state, setState] = useState({ hotels: [], mode: 'explore', loading: true, error: '' })
+  useEffect(() => {
+    const controller = new AbortController()
+    let running = false
+    async function refresh() {
+      if (running || controller.signal.aborted) return
+      running = true
+      try {
+        const response = await fetch(base + '/api/hotels/trending?limit=6', { signal: controller.signal, cache: 'no-store' })
+        if (!response.ok) throw new Error('Could not load hotels. Please check the backend.')
+        const data = await response.json()
+        if (!controller.signal.aborted) setState({ ...data, loading: false, error: '' })
+      } catch (error) {
+        if (!controller.signal.aborted) setState({ hotels: [], mode: 'explore', loading: false, error: error.message })
+      } finally { running = false }
+    }
+    refresh()
+    const timer = setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [])
+  return state
+}
+
+export async function recordHotelEngagement(getToken, hotelId, kind) {
+  if (!getToken) return
+  try {
+    const token = await getToken()
+    if (!token) return
+    await fetch(base + '/api/hotels/' + hotelId + '/engagement', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind }),
+      keepalive: true,
+    })
+  } catch { /* Engagement does not block browsing. */ }
+}

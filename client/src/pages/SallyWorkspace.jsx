@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Sparkles, ArrowUp, Plus, MapPin, Hotel, Calendar, Users, ArrowLeft, Check } from 'lucide-react'
 
-import { useHotels } from '../api/hotels'
+import { useHotels, recordHotelEngagement } from '../api/hotels'
+import { useAuthState } from '../auth/authContext'
 
 const money = n => '₹' + n.toLocaleString('en-IN')
 const welcome = { role: 'assistant', text: 'Hi! I’m Sally, your travel companion. Tell me where you want to go, your budget, or what kind of stay you’re looking for. Let’s plan something wonderful.' }
@@ -12,6 +13,9 @@ export default function SallyWorkspace() {
   const [messages, setMessages] = useState([welcome])
   const [input, setInput] = useState('')
   const [params] = useSearchParams()
+  const { getToken, isSignedIn } = useAuthState()
+  const detailId = params.get("hotel")
+  useEffect(() => { if (isSignedIn && detailId && /^\d+$/.test(detailId)) recordHotelEngagement(getToken, detailId, "view") }, [detailId, getToken, isSignedIn])
   const { hotels: inventory, loading, error } = useHotels()
   const [city, setCity] = useState(params.get('city') || 'All')
   const [budget, setBudget] = useState(20000)
@@ -48,10 +52,11 @@ export default function SallyWorkspace() {
   }
   function toggleHotel(h) {
     const exists = selected.includes(h.id)
+    if (!exists && isSignedIn) recordHotelEngagement(getToken, h.id, "compare")
     setSelected(prev => exists ? prev.filter(id => id !== h.id) : [...prev, h.id])
     say(exists ? h.name + ' removed from comparison.' : h.name + ' added to comparison.')
   }
-  function choose(h) { setBooking(h); setTab('Booking'); say('Your demo booking summary for ' + h.name + ' is ready to review. No payment will be taken.') }
+  function choose(h) { if (isSignedIn) recordHotelEngagement(getToken, h.id, "view"); setBooking(h); setTab('Booking'); say('Your demo booking summary for ' + h.name + ' is ready to review. No payment will be taken.') }
   function reset() { setMessages([welcome]); setInput(''); setCity('All'); setBudget(20000); setGuests(2); setNights(2); setSelected([]); setBooking(null); setTab('Hotels'); setSort('Recommended') }
   const field = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800'
   return (

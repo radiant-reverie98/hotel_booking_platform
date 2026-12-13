@@ -61,3 +61,6 @@ app.include_router(partner_router)
 
 from app.hotels import router as hotel_router
 app.include_router(hotel_router)
+
+from app.trending import router as trending_router
+app.include_router(trending_router)

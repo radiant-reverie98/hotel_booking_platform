@@ -48,6 +48,7 @@ class Hotel(TimestampMixin, Base):
     __tablename__ = "hotels"
     id: Mapped[int] = mapped_column(primary_key=True)
     partner_id: Mapped[int] = mapped_column(ForeignKey("partners.id"), index=True)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     name: Mapped[str] = mapped_column(String(200))
     property_type: Mapped[str] = mapped_column(String(80))
     city: Mapped[str] = mapped_column(String(100), index=True)
@@ -153,3 +154,11 @@ class PartnerApplication(TimestampMixin, Base):
     __tablename__ = "partner_applications"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     payload: Mapped[str] = mapped_column(Text)
+
+
+class HotelEngagement(Base):
+    __tablename__ = "hotel_engagements"
+    hotel_id: Mapped[int] = mapped_column(ForeignKey("hotels.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, index=True)

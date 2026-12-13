@@ -1,19 +1,19 @@
 import { Hotel, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useHotels } from '../../api/hotels'
+import { useTrendingHotels } from '../../api/hotels'
 
 export default function FeaturedStays() {
-  const { hotels, loading, error } = useHotels()
+  const { hotels, mode, loading, error } = useTrendingHotels()
   return (
     <section id="hotels" className="py-24 bg-white font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <h2 className="text-3xl md:text-4xl font-bold text-[#0F172A] tracking-tight mb-4">Discover your next stay</h2>
-          <p className="text-lg text-slate-600">Explore hotels across our destinations.</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-[#0F172A] tracking-tight mb-4">{mode === 'trending' ? 'Trending hotels' : 'Explore hotels'}</h2>
+          <p className="text-lg text-slate-600">{mode === 'trending' ? 'Popular with CheckInn travelers over the past 7 days.' : 'Discover approved stays across our destinations.'}</p>
         </div>
         {loading && <p role="status" className="text-center text-slate-500">Loading hotels…</p>}
         {error && <p role="alert" className="text-center text-red-700">{error}</p>}
-        {!loading && !error && !hotels.length && <p className="text-center text-slate-500">No published hotels yet.</p>}
+        {!loading && !error && !hotels.length && <p className="text-center text-slate-500">No real published hotels yet.</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {hotels.slice(0, 6).map(hotel => {
             const room = [...hotel.rooms].sort((a,b) => Number(a.base_rate)-Number(b.base_rate))[0]

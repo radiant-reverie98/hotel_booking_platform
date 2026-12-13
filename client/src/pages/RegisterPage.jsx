@@ -18,7 +18,7 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const partnerIntent = params.get('intent') === 'partner';
-  const destination = partnerIntent ? '/partner/onboarding' : '/';
+  const destination = partnerIntent ? '/partner/onboarding' : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/';
 
   const [mode, setMode] = useState('email'); // 'email' | 'phone'
   const [step, setStep] = useState('details'); // 'details' | 'code'
@@ -334,7 +334,7 @@ const RegisterPage = () => {
 
           <p className="text-center text-[13.5px] text-slate-500 mt-8">
             Already have an account?{' '}
-            <Link to={partnerIntent ? "/login?intent=partner" : "/login"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
+            <Link to={params.get("intent") ? "/login?"+params.toString() : "/login"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
               Sign In
             </Link>
           </p>

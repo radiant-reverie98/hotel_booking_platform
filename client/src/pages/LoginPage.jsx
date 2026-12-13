@@ -19,7 +19,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const partnerIntent = params.get('intent') === 'partner';
-  const destination = partnerIntent ? '/partner/onboarding' : '/';
+  const destination = partnerIntent ? '/partner/onboarding' : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/';
 
   // 'choose' -> 'email' | 'phone' (collect identifier) -> 'code' (verify OTP)
   const [mode, setMode] = useState('email'); // default tab: email
@@ -294,7 +294,7 @@ const LoginPage = () => {
 
           <p className="text-center text-[13.5px] text-slate-500 mt-8">
             Don't have an account?{' '}
-            <Link to={partnerIntent ? "/register?intent=partner" : "/register"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
+            <Link to={params.get("intent") ? "/register?"+params.toString() : "/register"} className="font-semibold text-[#007ACC] hover:text-[#0369A1] transition-colors duration-200">
               Create Account
             </Link>
           </p>

@@ -166,3 +166,14 @@ def partner_history(db: DB, partner: Owner):
     bookings = db.scalars(select(Booking).join(RoomType).join(Hotel)
         .where(Hotel.partner_id==partner.id).order_by(Booking.id.desc())).all()
     return [data(db,b) for b in bookings]
+
+
+@router.get("/api/bookings/{booking_id}")
+def booking_detail(booking_id: int, db: DB, user: Customer):
+    b = db.scalar(select(Booking).where(Booking.id == booking_id, Booking.user_id == user.id))
+    if b is None:
+        raise HTTPException(404, "Booking not found")
+    room_lock(db, b.room_type_id)
+    expire_room(db, b.room_type_id)
+    db.commit()
+    return data(db, b)

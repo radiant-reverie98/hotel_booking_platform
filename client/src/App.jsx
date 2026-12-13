@@ -7,6 +7,7 @@ import PartnerOnboarding from './pages/PartnerOnboarding'
 import PartnerDashboard from './pages/PartnerDashboard'
 import SallyWorkspace from './pages/SallyWorkspace'
 import LandingPage from './pages/LandingPage'
+import CheckoutPage from './pages/CheckoutPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import { useAuthState } from './auth/authContext'
@@ -43,12 +44,13 @@ function OAuthCallback() {
 
 export default function App() {
   const [params] = useSearchParams()
-  const destination = params.get('intent') === 'partner' ? '/partner/onboarding' : '/'
+  const destination = params.get('intent') === 'partner' ? '/partner/onboarding' : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/'
   return (
     <Routes>
       <Route path="/admin" element={<AccessGate key="admin" role="admin"><AdminDashboard /></AccessGate>} />
       <Route path="/partner/onboarding" element={<PartnerOnboarding />} />
       <Route path="/partner" element={<AccessGate key="partner" role="partner"><PartnerDashboard /></AccessGate>} />
+      <Route path="/checkout/:id" element={<CheckoutPage />} />
       <Route path="/workspace" element={<SallyWorkspace />} />
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<GuestRoute destination={destination}><LoginPage /></GuestRoute>} />

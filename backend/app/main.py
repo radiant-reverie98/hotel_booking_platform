@@ -58,3 +58,6 @@ def hotel_access(hotel: Hotel = Depends(require_owned_hotel)):
 
 from app.partners import router as partner_router
 app.include_router(partner_router)
+
+from app.hotels import router as hotel_router
+app.include_router(hotel_router)

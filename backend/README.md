@@ -66,3 +66,23 @@ keys, not your configured MySQL database):
 
     python -m pip install httpx
     python -m unittest discover -s tests -v
+
+## Hotel inventory
+
+Approved partners can create and edit properties at /partner, add room
+categories under Rooms & rates and configure sellable stock and nightly rate
+per date under Availability. No new migration is required beyond the existing
+0002 migration. New listings and property edits are pending review; admin
+approves/rejects in /admin → Hotels. Published listings are returned by
+GET /api/hotels (only approved hotels of approved partners). A date without a
+stock record is unavailable, not implicitly bookable.
+
+Photos currently use HTTPS image URLs; file uploads, public marketplace UI,
+bookings, and payments are separate milestones. Hotel decisions are audited
+in the audit_logs table. Inventory stock may never exceed physical rooms or
+fall below existing reservations.
+
+API routes: GET/POST /api/partner/hotels, PUT /api/partner/hotels/{hotel_id},
+POST /api/partner/hotels/{hotel_id}/rooms, PUT /api/partner/hotels/{hotel_id}/rooms/{room_id},
+GET/PUT /api/partner/hotels/{hotel_id}/rooms/{room_id}/inventory/{day},
+GET /api/admin/hotels, POST /api/admin/hotels/{hotel_id}/decision, GET /api/hotels.

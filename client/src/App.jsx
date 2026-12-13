@@ -1,3 +1,4 @@
+import { HotelSearchPage, PropertyPage, ReservePage, TripsPage } from './pages/HotelStorefront'
 import { useEffect, useState } from 'react'
 import { request } from './api/backend'
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
@@ -44,12 +45,13 @@ function OAuthCallback() {
 
 export default function App() {
   const [params] = useSearchParams()
-  const destination = params.get('intent') === 'partner' ? '/partner/onboarding' : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/'
+  const destination = params.get('intent') === 'partner' ? '/partner/onboarding' : params.get('intent') === 'booking' && params.get('storefront') === '1' && /^\d+$/.test(params.get('hotel')||'') ? '/reserve/'+params.get('hotel')+'?'+params.toString() : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/'
   return (
     <Routes>
       <Route path="/admin" element={<AccessGate key="admin" role="admin"><AdminDashboard /></AccessGate>} />
       <Route path="/partner/onboarding" element={<PartnerOnboarding />} />
       <Route path="/partner" element={<AccessGate key="partner" role="partner"><PartnerDashboard /></AccessGate>} />
+      <Route path="/hotels" element={<HotelSearchPage/>}/><Route path="/hotels/:id" element={<PropertyPage/>}/><Route path="/reserve/:id" element={<ReservePage/>}/><Route path="/trips" element={<TripsPage/>}/>
       <Route path="/checkout/:id" element={<CheckoutPage />} />
       <Route path="/workspace" element={<SallyWorkspace />} />
       <Route path="/" element={<LandingPage />} />

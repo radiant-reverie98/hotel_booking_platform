@@ -19,7 +19,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const partnerIntent = params.get('intent') === 'partner';
-  const destination = partnerIntent ? '/partner/onboarding' : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/';
+  const destination = partnerIntent ? '/partner/onboarding' : params.get('intent') === 'booking' && params.get('storefront') === '1' && /^\d+$/.test(params.get('hotel')||'') ? '/reserve/'+params.get('hotel')+'?'+params.toString() : params.get('intent') === 'booking' ? '/workspace?'+new URLSearchParams({hotel:params.get('hotel')||'',city:params.get('city')||'All',checkout:'1',...Object.fromEntries(['room_type_id','check_in','check_out','rooms','guests'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))}).toString() : '/';
 
   // 'choose' -> 'email' | 'phone' (collect identifier) -> 'code' (verify OTP)
   const [mode, setMode] = useState('email'); // default tab: email

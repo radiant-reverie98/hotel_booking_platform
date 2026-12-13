@@ -28,13 +28,13 @@ export default function FeaturedStays() {
                 <div className="flex flex-wrap gap-2 my-5">{hotel.amenities.slice(0,4).map(a=><span key={a} className="text-xs bg-slate-50 border rounded-md px-2 py-1">{a}</span>)}</div>
                 <div className="flex justify-between items-center gap-2 border-t pt-4">
                   <div>{room ? <><span className="font-bold text-lg">{new Intl.NumberFormat('en-IN',{style:'currency',currency:room.currency,maximumFractionDigits:0}).format(Number(room.base_rate))}</span><span className="text-xs text-slate-500"> / night from</span></> : 'Rates unavailable'}</div>
-                  <Link to={'/workspace?city='+encodeURIComponent(hotel.city)+'&hotel='+hotel.id} className="text-sm font-semibold text-[#007ACC] border border-[#007ACC] px-3 py-2 rounded-lg">View details</Link>
+                  <Link to={'/hotels/'+hotel.id+'?city='+encodeURIComponent(hotel.city)} className="text-sm font-semibold text-[#007ACC] border border-[#007ACC] px-3 py-2 rounded-lg">View details</Link>
                 </div>
               </div>
             </article>
           })}
         </div>
-        <div className="flex justify-center mt-14"><Link to="/workspace?city=All" className="bg-[#007ACC] text-white font-semibold px-8 py-3.5 rounded-xl">View all hotels</Link></div>
+        <div className="flex justify-center mt-14"><Link to="/hotels" className="bg-[#007ACC] text-white font-semibold px-8 py-3.5 rounded-xl">View all hotels</Link></div>
       </div>
     </section>
   )

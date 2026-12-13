@@ -26,9 +26,9 @@ const Navbar = () => {
   }, []);
 
   const navLinks = [
-    { name: 'Hotels', href: '#' },
-    { name: 'Destinations', href: '#' },
-    { name: 'Trips', href: '#' },
+    { name: 'Hotels', href: '/hotels' },
+    { name: 'Destinations', href: '/hotels' },
+    { name: 'Trips', href: '/trips' },
     { name: 'AI Planner', href: '/workspace' },
     { name: 'List your property', href: '/partner' },
   ];

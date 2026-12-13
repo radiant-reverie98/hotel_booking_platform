@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const HeroSection = () => {
   const [location, setLocation] = useState('');
   const [dates, setDates] = useState('');
+  const [checkout,setCheckout]=useState('');
+  const navigate=useNavigate();
   const [guests, setGuests] = useState('');
 
   return (
@@ -46,12 +49,11 @@ const HeroSection = () => {
                 Dates
               </label>
               <input
-                type="text"
+                type="date" aria-label="Check-in"
                 className="w-full bg-transparent border-none p-0 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0 text-[15px] font-medium"
-                placeholder="Add dates"
                 value={dates}
                 onChange={(e) => setDates(e.target.value)}
-              />
+              /><input type="date" aria-label="Check-out" value={checkout} onChange={e=>setCheckout(e.target.value)} className="w-full text-sm mt-1"/>
             </div>
 
             {/* Guests Input */}
@@ -62,7 +64,7 @@ const HeroSection = () => {
               <input
                 type="text"
                 className="w-full bg-transparent border-none p-0 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0 text-[15px] font-medium"
-                placeholder="Add guests"
+                placeholder="2"
                 value={guests}
                 onChange={(e) => setGuests(e.target.value)}
               />
@@ -70,7 +72,7 @@ const HeroSection = () => {
 
             {/* Primary CTA */}
             <div className="w-full md:w-auto p-2 md:p-0 md:ml-2">
-              <button className="w-full md:w-auto bg-[#007ACC] hover:bg-[#005A9E] text-white px-8 py-4 md:py-3.5 rounded-2xl md:rounded-full font-semibold text-[15px] shadow-sm transition-colors flex justify-center items-center h-full">
+              <button onClick={()=>navigate("/hotels?"+new URLSearchParams({city:location,...(dates&&checkout?{check_in:dates,check_out:checkout}:{}),guests:guests||2}).toString())} className="w-full md:w-auto bg-[#007ACC] hover:bg-[#005A9E] text-white px-8 py-4 md:py-3.5 rounded-2xl md:rounded-full font-semibold text-[15px] shadow-sm transition-colors flex justify-center items-center h-full">
                 <svg className="w-5 h-5 md:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
@@ -83,7 +85,7 @@ const HeroSection = () => {
 
         {/* Secondary CTA */}
         <div className="text-center mb-16">
-          <button className="inline-flex items-center justify-center px-6 py-2.5 text-[15px] font-semibold text-slate-600 hover:text-[#007ACC] hover:bg-slate-50 rounded-full transition-colors">
+          <button onClick={()=>navigate("/hotels")} className="inline-flex items-center justify-center px-6 py-2.5 text-[15px] font-semibold text-slate-600 hover:text-[#007ACC] hover:bg-slate-50 rounded-full transition-colors">
             Explore Destinations
             <svg className="w-4 h-4 ml-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

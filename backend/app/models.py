@@ -49,6 +49,7 @@ class Hotel(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     partner_id: Mapped[int] = mapped_column(ForeignKey("partners.id"), index=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    pay_at_property: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     name: Mapped[str] = mapped_column(String(200))
     property_type: Mapped[str] = mapped_column(String(80))
     city: Mapped[str] = mapped_column(String(100), index=True)
@@ -112,6 +113,11 @@ class Booking(TimestampMixin, Base):
     currency: Mapped[str] = mapped_column(String(3), default="INR", server_default="INR")
     status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending", index=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    payment_method: Mapped[str | None] = mapped_column(String(32))
+    guest_name: Mapped[str | None] = mapped_column(String(150))
+    guest_email: Mapped[str | None] = mapped_column(String(254))
+    guest_phone: Mapped[str | None] = mapped_column(String(32))
+    request_id: Mapped[str | None] = mapped_column(String(36), unique=True)
     __table_args__ = (
         CheckConstraint("check_out > check_in AND rooms > 0 AND guests > 0 AND total_amount >= 0", name="ck_booking_valid"),
         CheckConstraint("status IN ('pending','confirmed','cancelled','expired')", name="ck_booking_status"),

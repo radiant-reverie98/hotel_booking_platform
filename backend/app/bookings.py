@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth import current_user, require_partner
 from app.database import get_db, SessionLocal
+from app.config import get_settings
 from app.models import Booking, Hotel, Inventory, Partner, RoomType, User
 
 router = APIRouter()
@@ -75,7 +76,7 @@ def expire_all():
 def price(db, stay, room):
     hotel = db.get(Hotel, room.hotel_id)
     partner = db.get(Partner, hotel.partner_id)
-    if hotel.status != "approved" or partner.status != "approved":
+    if hotel.status != "approved" or partner.status != "approved" or (hotel.is_demo and not get_settings().allow_demo_bookings):
         raise HTTPException(404, "Hotel is not available")
     nights = (stay.check_out - stay.check_in).days
     if not 1 <= nights <= 30 or stay.check_in < date.today() or stay.check_in > date.today()+timedelta(days=365):
@@ -99,7 +100,7 @@ def data(db, b):
     hotel = db.get(Hotel, room.hotel_id)
     return {"id":b.id,"reference":f"CI-{b.id:06d}","hotel":hotel.name,"room":room.name,
         "check_in":b.check_in,"check_out":b.check_out,"rooms":b.rooms,"guests":b.guests,
-        "subtotal":str(b.total_amount),"currency":b.currency,"status":b.status,
+        "subtotal":str(b.total_amount),"currency":b.currency,"status":b.status,"payment_method":b.payment_method,"guest_name":b.guest_name,"guest_email":b.guest_email,"guest_phone":b.guest_phone,
         "expires_at":b.expires_at.isoformat()+"Z" if b.expires_at else None}
 
 
@@ -153,6 +154,8 @@ def cancel(booking_id: int, db: DB, user: Customer):
     expire_room(db,b.room_type_id)
     b = db.scalar(select(Booking).where(Booking.id==booking_id).with_for_update().execution_options(populate_existing=True))
     if b.status == "pending":
+        release(db,b,"cancelled")
+    elif b.status == "confirmed" and b.payment_method == "pay_at_property" and b.check_in > date.today():
         release(db,b,"cancelled")
     elif b.status not in ("cancelled","expired"):
         raise HTTPException(409,"Confirmed bookings require the payment cancellation workflow")

@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from app.auth import require_partner, require_admin
+from app.config import get_settings
 from app.database import get_db
 from app.models import Hotel, HotelAmenity, HotelPhoto, RoomType, Inventory, Partner, User, AuditLog
 
@@ -77,7 +78,7 @@ def room_data(room):
 def hotel_data(db, hotel):
     rooms = db.scalars(select(RoomType).where(RoomType.hotel_id==hotel.id).order_by(RoomType.id)).all()
     log = db.scalar(select(AuditLog).where(AuditLog.target_type=="hotel",AuditLog.target_id==hotel.id).order_by(AuditLog.id.desc()).limit(1))
-    return dict(id=hotel.id,partner_id=hotel.partner_id,name=hotel.name,property_type=hotel.property_type,city=hotel.city,address=hotel.address,description=hotel.description,cancellation_policy=hotel.cancellation_policy,status=hotel.status,amenities=list(db.scalars(select(HotelAmenity.name).where(HotelAmenity.hotel_id==hotel.id))),photos=list(db.scalars(select(HotelPhoto.url).where(HotelPhoto.hotel_id==hotel.id).order_by(HotelPhoto.id))),rooms=[room_data(r) for r in rooms],review_reason=log.reason if log and hotel.status!="pending" else None)
+    return dict(id=hotel.id,partner_id=hotel.partner_id,name=hotel.name,is_demo=hotel.is_demo,pay_at_property=hotel.pay_at_property,property_type=hotel.property_type,city=hotel.city,address=hotel.address,description=hotel.description,cancellation_policy=hotel.cancellation_policy,status=hotel.status,amenities=list(db.scalars(select(HotelAmenity.name).where(HotelAmenity.hotel_id==hotel.id))),photos=list(db.scalars(select(HotelPhoto.url).where(HotelPhoto.hotel_id==hotel.id).order_by(HotelPhoto.id))),rooms=[room_data(r) for r in rooms],review_reason=log.reason if log and hotel.status!="pending" else None)
 
 def metadata(db, hotel, payload):
     for k,v in payload.model_dump(exclude={"amenities","photos","room"}).items():
@@ -163,5 +164,7 @@ def decide(hotel_id:int,payload:Decision,admin:Admin,db:DB):
 
 @router.get("/api/hotels")
 def public_list(db:DB,offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100)):
-    items=db.scalars(select(Hotel).join(Partner).where(Hotel.status=="approved",Partner.status=="approved").order_by(Hotel.id.desc()).offset(offset).limit(limit))
+    q=select(Hotel).join(Partner).where(Hotel.status=="approved",Partner.status=="approved")
+    if not get_settings().allow_demo_bookings: q=q.where(Hotel.is_demo.is_(False))
+    items=db.scalars(q.order_by(Hotel.id.desc()).offset(offset).limit(limit))
     return [{k:v for k,v in hotel_data(db,h).items() if k not in {"review_reason","partner_id"}} for h in items]

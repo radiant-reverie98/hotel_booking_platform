@@ -86,3 +86,6 @@ app.include_router(hotel_router)
 
 from app.trending import router as trending_router
 app.include_router(trending_router)
+
+from app.storefront import router as storefront_router
+app.include_router(storefront_router)

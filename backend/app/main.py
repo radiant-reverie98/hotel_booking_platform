@@ -92,3 +92,6 @@ app.include_router(storefront_router)
 
 from app.payments import router as payment_router
 app.include_router(payment_router)
+
+from app.sally import router as sally_router
+app.include_router(sally_router)

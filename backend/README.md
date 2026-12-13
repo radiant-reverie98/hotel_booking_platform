@@ -98,3 +98,32 @@ RAZORPAY_WEBHOOK_SECRET=
 Enable automatic payment capture in the Razorpay test dashboard. Choose a fictional seeded hotel, enter guest details, select Pay online with Razorpay, then click Continue to payment. The checkout only accepts test keys and only creates test reservations for fictional properties. No live key or real accommodation is supported by this integration. The backend validates the order, signature, captured status, currency and amount; retries reuse the existing order. For interrupted checkouts, use Check payment status on the booking page.
 
 Optional: expose the back end via an HTTPS development tunnel and register `/api/payments/razorpay/webhook` with the `payment.captured` event in the test dashboard. Set RAZORPAY_WEBHOOK_SECRET to the webhook secret chosen there. A captured payment for an expired/cancelled reservation is flagged `refund_required` for manual sandbox reconciliation; no inventory is re-acquired and no real funds move. Automated refunds, live payments, taxes and receipts are not implemented.
+
+## Sally travel workspace
+
+From the repository root: `docker compose up -d mysql redis qdrant`.
+From backend: configure the existing .env with AI_API_KEY, AI_BASE_URL
+(default OpenAI), AI_MODEL, AI_EMBEDDING_MODEL and QDRANT_URL (local defaults
+in .env.example). Run `alembic upgrade head` then
+`uvicorn app.main:app --reload`. Never put the AI key in the Vite environment.
+The default provider is OpenAI-compatible Chat Completions with function calls
+and Embeddings endpoints; alternate providers must support compatible schemas.
+A separate embedding endpoint/key can be configured.
+
+At /workspace, authenticated users can create, resume and delete MySQL-backed
+conversations. The model calls two read-only inventory tools: hotel search and
+comparison, with actual daily stock, room subtotal, amenities, cancellation
+terms and completed-stay review data. Rates without dates are estimates; checkout
+must revalidate all rates. The agent cannot execute payments or reservations.
+
+Cross-conversation semantic memory is opt-in via Sally's settings. It embeds
+user messages (bounded to the latest 40 on each turn), queries Qdrant with an
+owner filter and rechecks every retrieved message against MySQL ownership.
+Explicit preferences can be edited or cleared. Turning memory off clears
+preferences and requests vector deletion; deleting a trip removes its SQL
+history and attempts vector cleanup. If Qdrant fails, current chat still works.
+Chats and opted-in messages are sent to the configured model/embedding providers.
+Use non-sensitive travel information. A production deployment needs provider
+privacy review, authenticated Qdrant, per-user request limits, background
+incremental indexing, deletion retries, and concurrent-turn coordination.
+Local attractions and itinerary agents are not connected in this milestone.

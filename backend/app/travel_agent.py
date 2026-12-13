@@ -212,7 +212,7 @@ class TravelTurn:
         self.calls=0
 
     def collect(self,query,topic,place="",city=""):
-        results=providers.tavily_search(query,max_results=3)
+        results=providers.tinyfish_search(query,max_results=3)
         ids=[]
         for r in results:
             title=trim(r.get("title"),180);content=trim(r.get("content"),2200)
@@ -228,7 +228,7 @@ class TravelTurn:
     def extract(self,ids,query):
         existing=[self.sources[i] for i in ids if i in self.sources]
         if len(existing)!=len(ids):raise ValueError("Use source IDs from this turn only.")
-        out=providers.tavily_extract([r["url"] for r in existing],query)
+        out=providers.tinyfish_extract([r["url"] for r in existing],query)
         for r in existing:
             match=next((x for x in out if x["url"]==r["url"]),None)
             if match and match.get("raw_content"):

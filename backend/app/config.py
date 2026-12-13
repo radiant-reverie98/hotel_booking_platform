@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ai_embedding_api_key: str = ""
     ai_embedding_base_url: str = ""
     ai_embedding_model: str = "BAAI/bge-small-en-v1.5"
-    tavily_api_key: str = ""
+    tinyfish_api_key: str = ""
     ors_api_key: str = ""
     open_meteo_api_key: str = ""
     travel_refresh_enabled: bool = False

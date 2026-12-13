@@ -163,14 +163,14 @@ properties can use the existing pay-at-property flow.
 
 Pull the feature branch, keep your current backend .env, and add:
     
-    TAVILY_API_KEY=your_tavily_key
+    TINYFISH_API_KEY=your_tinyfish_key
     ORS_API_KEY=your_openrouteservice_key
     OPEN_METEO_API_KEY=
 
 Use a licensed Open-Meteo customer endpoint key for commercial use; the empty
-key uses the non-commercial/development endpoint. Obtain Tavily and ORS keys
-from their official dashboards and check provider quotas and terms before
-production. No new Python or frontend dependencies are required.
+key uses the non-commercial/development endpoint. Obtain TinyFish and ORS keys
+from their official dashboards (https://agent.tinyfish.ai/ for TinyFish) and check provider quotas and terms before
+production. Research uses only TinySearch and TinyFetch (free within provider allowances), not paid TinyAgent automation. No new Python or frontend dependencies are required.
 
 Run `alembic upgrade head` (0008_sally_itinerary), restart FastAPI and Vite.
 In Sally's workspace, ask for a dated destination itinerary, visitor-review
@@ -198,7 +198,7 @@ authenticity, infer opening hours, verify real-time traffic, or provide an
 official severe-weather alert feed. Weather is a forecast with a 16-day
 horizon. Route times are road-network estimates. Missing or conflicting
 source evidence must be explicitly shown as unverified; budget is a target,
-not a calculated total. Tavily review-related search results are not a native
+not a calculated total. TinyFish review-related search results are not a native
 Google Places or Tripadvisor review API. Review provider terms and content
 retention requirements before production.
 

@@ -3,6 +3,10 @@ dist/
 .env
 .env.*
 !.env.example
+<<<<<<< Updgit add .gitignoreated upstream
 
 .embedding_cache/
 celerybeat-schedule*
+=======
+__pycache__
+>>>>>>> Stashed changes
